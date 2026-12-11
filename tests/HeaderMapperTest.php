@@ -101,3 +101,12 @@ function test_cellule_vide_positions(): void
     assert_eq([0 => 'matricule', 2 => 'nom', 3 => 'note_initiale'], $r['map']);
     assert_eq([], $r['inconnues']);
 }
+
+function test_date_generique_exacte_seulement(): void
+{
+    $r = HeaderMapper::detect([1 => ['Matricule', 'Nom', 'Matière', 'Date de naissance']]);
+    assert_eq([0 => 'matricule', 1 => 'nom', 2 => 'matiere'], $r['map']);
+    assert_eq(['Date de naissance'], $r['inconnues']);
+    $r = HeaderMapper::detect([1 => ['Matricule', 'Nom', 'Matière', 'Date']]);
+    assert_eq('date_depot', $r['map'][3]);
+}

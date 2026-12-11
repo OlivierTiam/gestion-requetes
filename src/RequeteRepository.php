@@ -152,9 +152,16 @@ class RequeteRepository
         return $data;
     }
 
-    /** Statut Acceptée/Rejetée : date_traitement = date déjà en base, sinon aujourd'hui, si elle est vide. */
+    /**
+     * Statut Acceptée/Rejetée : date_traitement = date déjà en base, sinon aujourd'hui, si elle est vide.
+     * Statut En attente/En cours : pas de date de traitement.
+     */
     private function remplirDateTraitement(array $data, ?array $actuel): array
     {
+        if (in_array($data['statut'] ?? null, ['En attente', 'En cours'], true)) {
+            $data['date_traitement'] = null;
+            return $data;
+        }
         if (in_array($data['statut'] ?? null, ['Acceptée', 'Rejetée'], true) && empty($data['date_traitement'])) {
             $data['date_traitement'] = $actuel['date_traitement'] ?? date('Y-m-d');
         }

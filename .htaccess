@@ -1,4 +1,4 @@
 # Refuse l'accès web aux dossiers et fichiers internes (Apache 2.4)
 RewriteEngine On
-RewriteRule ^(src|config|database|storage|tests|vendor|docs|\.superpowers|\.git)(/|$) - [F,L]
+RewriteRule ^(src|config|database|storage|tests|vendor|docs|templates|\.superpowers|\.git)(/|$) - [F,L]
 RewriteRule ^(composer\.json|composer\.lock)$ - [F,L]

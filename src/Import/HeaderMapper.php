@@ -7,6 +7,9 @@ class HeaderMapper
     /** Longueur minimale d'un terme pour le rapprochement par « contient » (évite « n », « ue »...). */
     private const MIN_CONTIENT = 3;
 
+    /** Termes trop génériques pour le rapprochement par « contient » (« Date de naissance » n'est pas une date de dépôt). */
+    private const EXACT_SEULEMENT = ['date'];
+
     /** Minuscules, sans accents, sans ponctuation, espaces simples ("N° Matricule " => "n matricule"). */
     public static function normalize(string $s): string
     {
@@ -128,7 +131,7 @@ class HeaderMapper
         $longueur = 0;
         $entoure = ' ' . $n . ' ';
         foreach ($termes as [$terme, $champ]) {
-            if (isset($pris[$champ]) || strlen($terme) < self::MIN_CONTIENT || strlen($terme) <= $longueur) {
+            if (isset($pris[$champ]) || in_array($terme, self::EXACT_SEULEMENT, true) || strlen($terme) < self::MIN_CONTIENT || strlen($terme) <= $longueur) {
                 continue;
             }
             if (str_contains($entoure, ' ' . $terme . ' ')) {

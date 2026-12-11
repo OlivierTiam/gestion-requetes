@@ -135,3 +135,16 @@ function test_update_statut_seul_remplit_date_vide(): void
     $repo->update($id, ['statut' => 'Rejetée']);
     assert_eq(date('Y-m-d'), $repo->find($id)['date_traitement'], 'date du jour');
 }
+
+function test_date_traitement_effacee_si_statut_non_final(): void
+{
+    $repo = repo_vide();
+    $id = $repo->create(requete_exemple(['statut' => 'Rejetée']));
+    assert_true($repo->find($id)['date_traitement'] !== null, 'date remplie pour Rejetée');
+    $repo->update($id, ['statut' => 'En cours', 'date_traitement' => '2026-02-01']);
+    assert_eq(null, $repo->find($id)['date_traitement'], 'En cours => pas de date');
+    $id2 = $repo->create(requete_exemple(['statut' => 'En attente', 'date_traitement' => '2026-02-01']));
+    assert_eq(null, $repo->find($id2)['date_traitement'], 'En attente => pas de date');
+    $repo->update($id, ['statut' => 'Acceptée', 'note_finale' => '12']);
+    assert_eq(date('Y-m-d'), $repo->find($id)['date_traitement'], 'Acceptée => aujourd\'hui');
+}
