@@ -1,5 +1,5 @@
 <?php
-final class RequeteRepository
+class RequeteRepository
 {
     private const COLONNES_FILTRE = ['statut', 'filiere', 'niveau', 'semestre', 'annee_academique'];
     private const COLONNES_DISTINCTES = ['filiere', 'annee_academique', 'semestre'];
@@ -32,6 +32,22 @@ final class RequeteRepository
         $set = implode(', ', array_map(fn($c) => "$c = :$c", array_keys($data)));
         $data['id'] = $id;
         $this->pdo->prepare("UPDATE requetes SET $set WHERE id = :id")->execute($data);
+    }
+
+    /** Exécute $fn dans une transaction : commit si tout va bien, sinon rollback et relance de l'exception. */
+    public function transaction(callable $fn): mixed
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $resultat = $fn();
+            $this->pdo->commit();
+            return $resultat;
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function delete(int $id): void

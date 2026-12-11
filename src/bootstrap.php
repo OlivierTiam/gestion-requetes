@@ -13,3 +13,4 @@ require_once __DIR__ . '/Import/ImportException.php';
 require_once __DIR__ . '/Import/FileReader.php';
 require_once __DIR__ . '/Import/HeaderMapper.php';
 require_once __DIR__ . '/Import/RowNormalizer.php';
+require_once __DIR__ . '/Import/ImportService.php';
