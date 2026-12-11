@@ -61,10 +61,12 @@ if (!$installe && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect('login.php');
             }
         } catch (PDOException $ex) {
-            $erreurs[] = "Échec de l'installation (base de données) : " . $ex->getMessage();
+            $erreurs[] = "Échec de l'installation (base de données) : " . $ex->getMessage()
+                . ' — Vérifiez que MySQL est démarré et que DB_PORT dans config/config.php correspond au port de votre MySQL (3306 sur un Laragon standard).';
         }
     }
 }
+$avertissementZip = verifier_extension_zip();
 $titre = 'Installation';
 ?><!doctype html>
 <html lang="fr">
@@ -89,6 +91,9 @@ $titre = 'Installation';
         <div class="card shadow-sm">
             <div class="card-body p-4">
                 <p class="text-muted">Cette page crée la base de données <code><?= e(DB_NAME) ?></code> et le compte du professeur.</p>
+                <?php if ($avertissementZip !== null): ?>
+                    <div class="alert alert-warning" role="alert"><?= e($avertissementZip) ?></div>
+                <?php endif; ?>
                 <?php if ($erreurs): ?>
                     <div class="alert alert-danger" role="alert">
                         <ul class="mb-0">

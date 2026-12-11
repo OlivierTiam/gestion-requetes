@@ -13,15 +13,15 @@ Application web locale pour suivre les requêtes (réclamations) de notes dépos
 ## Prérequis
 
 - Laragon (Apache + MySQL).
-- PHP 8.1 ou plus récent, avec l'extension **zip** activée. Dans Laragon : `Menu > PHP > Extensions > zip` (cocher « zip »), puis redémarrer Laragon.
+- PHP 8.3 (64 bits), avec l'extension **zip** activée. Dans Laragon : `Menu > PHP > Extensions > zip` (cocher « zip »), puis redémarrer Laragon.
 - MySQL (fourni par Laragon).
 
 ## Installation
 
-1. Copiez le dossier `gestion-requetes` dans `laragon/www`.
-2. Les bibliothèques (dossier `vendor/`) sont déjà dans l'archive fournie. Sinon, ouvrez un terminal dans le dossier et lancez `composer install`.
+1. Dézippez `gestion-requetes.zip` et copiez le dossier `gestion-requetes` dans `laragon/www`.
+2. Les bibliothèques (dossier `vendor/`) sont incluses dans le zip construit par `outils/creer-livrable.ps1`. Si vous partez du dépôt git (qui ne contient pas `vendor/`), ouvrez un terminal dans le dossier et lancez `composer install`.
 3. Ouvrez `config/config.php` et vérifiez :
-   - `DB_PORT` : **3306** sur un Laragon standard (3307 sur le PC de développement) ;
+   - `DB_PORT` : **3306** par défaut, ce qui convient à un Laragon standard. Si votre MySQL écoute sur un autre port (par exemple 3307), ne modifiez pas `config.php` : créez le fichier `config/config.local.php` (ignoré par git) contenant `<?php define('DB_PORT', 3307);` ; il peut redéfinir toute constante de `config.php` ;
    - `APP_TIMEZONE` : votre fuseau horaire (par défaut `Europe/Paris`).
 4. Démarrez Laragon (« Démarrer tout »).
 5. Ouvrez `http://localhost/gestion-requetes/install.php` (ou `http://gestion-requetes.test/install.php`).
@@ -91,7 +91,8 @@ Les tests utilisent une base séparée, `gestion_requetes_test`, recréée à ch
 ## Structure du projet
 
 ```
-config/        paramètres (base de données, fuseau horaire)
+config/        paramètres (base de données, fuseau horaire) ; config.local.php optionnel pour ce poste
+outils/        creer-livrable.ps1 : construit livrable/gestion-requetes.zip (fichiers git + vendor/)
 database/      tables.sql et seed.sql
 src/           code : accès base, référentiel, import (src/Import), export (src/Export)
 templates/     en-tête et pied de page communs
@@ -101,3 +102,13 @@ exemples/      fichiers d'import d'essai
 tests/         tests automatiques
 *.php          pages : index, requetes, requete, requete_form, import, export, modele, install, login
 ```
+
+## Construire le livrable
+
+Depuis le dossier du projet (le dossier `vendor/` doit exister) :
+
+```
+powershell -ExecutionPolicy Bypass -File outils\creer-livrable.ps1
+```
+
+Le script crée `livrable/gestion-requetes.zip` à partir des fichiers suivis par git (`git archive HEAD`) et du dossier `vendor/` local : le zip ne contient ni `storage/installed.lock`, ni `config/config.local.php`, ni `.git`, ni la documentation interne. Pensez à valider (commit) vos changements avant, car seul le dernier commit est empaqueté.

@@ -3,3 +3,5 @@ storage/imports/*
 !storage/imports/.htaccess
 storage/installed.lock
 .superpowers/
+config/config.local.php
+livrable/

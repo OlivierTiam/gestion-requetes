@@ -1,19 +1,33 @@
 <?php
 const LOCK_FILE = __DIR__ . '/../storage/installed.lock';
 
-/** Installée si le verrou existe ou si un compte existe ; recrée le verrou manquant quand un compte existe. */
-function est_installe(): bool
+/**
+ * Installée si un compte existe en base. Le verrou n'est cru que si la base répond et contient un compte :
+ * un verrou périmé (base absente, table absente, aucun compte) est supprimé pour que l'installation soit
+ * de nouveau proposée. Si le serveur MySQL ne répond pas, le verrou existant est conservé.
+ *
+ * @param string|null   $verrou    chemin du verrou (LOCK_FILE par défaut)
+ * @param callable|null $connexion fournit le PDO (db() par défaut) ; sert aux tests
+ */
+function est_installe(?string $verrou = null, ?callable $connexion = null): bool
 {
-    if (is_file(LOCK_FILE)) {
-        return true;
-    }
+    $verrou ??= LOCK_FILE;
+    $connexion ??= 'db';
+    $verrouPresent = is_file($verrou);
     try {
-        $compte = (int) db()->query('SELECT COUNT(*) FROM utilisateurs')->fetchColumn() > 0;
-    } catch (PDOException) {
-        return false; // base ou table absente : pas encore installé
+        $compte = (int) $connexion()->query('SELECT COUNT(*) FROM utilisateurs')->fetchColumn() > 0;
+    } catch (PDOException $ex) {
+        $absent = in_array((int) $ex->getCode(), [1049, 1146], true) || str_contains($ex->getMessage(), 'Unknown database');
+        if ($verrouPresent && $absent) {
+            @unlink($verrou);
+            return false;
+        }
+        return $verrouPresent; // serveur injoignable : on garde le verrou, les pages afficheront l'erreur de connexion
     }
-    if ($compte) {
-        @file_put_contents(LOCK_FILE, date('c') . "\n");
+    if ($compte && !$verrouPresent) {
+        @file_put_contents($verrou, date('c') . "\n");
+    } elseif (!$compte && $verrouPresent) {
+        @unlink($verrou);
     }
     return $compte;
 }

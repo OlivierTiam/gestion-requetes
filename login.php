@@ -10,18 +10,28 @@ if (current_user() !== null) {
 
 $erreur = '';
 $login = '';
+$erreurBase = "Impossible de se connecter à la base de données. Vérifiez que MySQL est démarré et le port dans config/config.php.";
+try {
+    db();
+} catch (PDOException) {
+    $erreur = $erreurBase;
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $login = trim((string) ($_POST['login'] ?? ''));
     $motDePasse = (string) ($_POST['mot_de_passe'] ?? '');
-    $st = db()->prepare('SELECT * FROM utilisateurs WHERE login = ?');
-    $st->execute([$login]);
-    $user = $st->fetch();
-    if ($user && password_verify($motDePasse, $user['mot_de_passe'])) {
-        login_user($user);
-        redirect('index.php');
+    try {
+        $st = db()->prepare('SELECT * FROM utilisateurs WHERE login = ?');
+        $st->execute([$login]);
+        $user = $st->fetch();
+        if ($user && password_verify($motDePasse, $user['mot_de_passe'])) {
+            login_user($user);
+            redirect('index.php');
+        }
+        $erreur = 'Identifiant ou mot de passe incorrect.';
+    } catch (PDOException) {
+        $erreur = $erreurBase;
     }
-    $erreur = 'Identifiant ou mot de passe incorrect.';
 }
 $titre = 'Connexion';
 ?><!doctype html>
