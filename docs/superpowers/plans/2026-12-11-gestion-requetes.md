@@ -12,9 +12,10 @@
 
 ## Global Constraints
 
-- Emplacement : `D:\laragon\www\gestion-requetes` ; URL `http://gestion-requetes.test` et `http://localhost/gestion-requetes` doivent toutes deux marcher (liens relatifs, pas de `/` absolu).
+- Emplacement : le dépôt est `C:\Users\USER\Desktop\professionnel\gestion-requetes`, relié par une jonction à `D:\laragon\www\gestion-requetes` ; URL `http://gestion-requetes.test` et `http://localhost/gestion-requetes` doivent toutes deux marcher (liens relatifs, pas de `/` absolu).
 - PHP : `D:\laragon\bin\php\php-8.3.36-Win32-vs16-x64\php.exe` ; activer `extension=zip` dans son `php.ini` (ligne 832).
-- Base : `gestion_requetes` (tests : `gestion_requetes_test`), utilisateur `root`, mot de passe vide (défaut Laragon), utf8mb4.
+- Base : `gestion_requetes` (tests : `gestion_requetes_test`), hôte `127.0.0.1`, **port 3307** (MySQL de Laragon ; le 3306 est pris par un autre MySQL du PC), utilisateur `root`, mot de passe vide (défaut Laragon), utf8mb4. Hôte, port, utilisateur et mot de passe sont des constantes de `config/config.php` (le prof pourra avoir le port 3306).
+- Client MySQL en ligne de commande : `D:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysql.exe`.
 - Interface entièrement en français ; tout est embarqué (aucun CDN).
 - Statuts : `En attente`, `En cours`, `Acceptée`, `Rejetée`.
 - Motifs : `Erreur de saisie`, `Erreur de calcul`, `Copie non corrigée entièrement`, `Note absente`, `Autre`.
@@ -23,7 +24,7 @@
 - Numéro : `REQ-AAAA-NNNN` (AAAA = année de création, NNNN = id sur 4 chiffres).
 - Statut `Acceptée` exige une note finale ; passer à `Acceptée`/`Rejetée` remplit `date_traitement` (aujourd'hui) si vide.
 - Sécurité : PDO préparé partout, `password_hash`, CSRF sur tout POST, `htmlspecialchars` sur tout affichage, upload ≤ 5 Mo, extensions `xlsx`, `xls`, `csv`, `txt`.
-- Pas de dépôt git (le dossier n'en est pas un) : pas d'étape commit.
+- Dépôt git local (branche `dev`) : un commit par tâche, message en français, terminé par la ligne `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Ne jamais pousser.
 
 ## Review Focus
 
