@@ -5,11 +5,7 @@ require_login();
 const PAR_PAGE = 20;
 $repo = new RequeteRepository(db());
 
-$filtres = [];
-foreach (['q', 'statut', 'filiere', 'niveau', 'semestre', 'annee_academique'] as $cle) {
-    $v = $_GET[$cle] ?? '';
-    $filtres[$cle] = is_string($v) ? trim($v) : '';
-}
+$filtres = filtres_depuis_get();
 $filtresActifs = array_filter($filtres, fn($v) => $v !== '');
 $page = max(1, (int) ($_GET['page'] ?? 1));
 $resultat = $repo->search($filtres, $page, PAR_PAGE);

@@ -51,3 +51,26 @@ function fmt_note(null|string|float $note): string
 {
     return ($note === null || $note === '') ? '' : number_format((float) $note, 2, ',', '');
 }
+
+/** Filtres de la liste des requêtes lus dans l'URL (partagés par requetes.php et export.php). */
+function filtres_depuis_get(): array
+{
+    $filtres = [];
+    foreach (['q', 'statut', 'filiere', 'niveau', 'semestre', 'annee_academique'] as $cle) {
+        $v = $_GET[$cle] ?? '';
+        $filtres[$cle] = is_string($v) ? trim($v) : '';
+    }
+    return $filtres;
+}
+
+/** Envoie un fichier temporaire en téléchargement puis le supprime. */
+function envoyer_fichier(string $chemin, string $nom, string $contentType): never
+{
+    header('Content-Type: ' . $contentType);
+    header('Content-Disposition: attachment; filename="' . $nom . '"');
+    header('Content-Length: ' . filesize($chemin));
+    header('Cache-Control: no-store');
+    readfile($chemin);
+    unlink($chemin);
+    exit;
+}

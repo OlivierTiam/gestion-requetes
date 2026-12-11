@@ -1,0 +1,10 @@
+Liste des réclamations – Licence 2
+N° matricule;Nom de l'étudiant;Prénoms;Filière;Niveau;Année universitaire;Semestre;UE;Type;Motif;Description;Note obtenue;Statut;Visa du secrétariat
+22C0001;ADJOVI;Éloïse;Informatique;L2;2025-2026;S3;Algorithmique;Examen;Erreur de calcul;Total de l'exercice 3 erroné;8,5;En attente;vu avec le secrétariat
+22C0002;BÉNAÏM;Zoé;Informatique;L2;2025-2026;S3;Bases de données;Contrôle continu;Note absente;Note manquante au contrôle n°2;0;En attente;
+22C0003;CAMARA;Hélène;Mathématiques;L1;2025-2026;S1;Analyse 1;Examen;Erreur de saisie;14 saisi 4;4;En cours;à relire
+22C0004;DUPUIS;Noël;Physique;L3;2025-2026;S5;Électromagnétisme;Rattrapage;Autre;Note trop basse;25;En attente;note invalide
+22C0005;FOFANA;Brahima;Chimie;M1;2025-2026;S1;;Examen;Copie non corrigée entièrement;Dernière page ignorée;9,75;En attente;UE manquante
+22C0006;GUÈYE;Mélissa;Informatique;L2;2025-2026;S3;Réseaux;TP;Autre;Compte rendu non noté;10,5;En attente;
+22C0007;HOUNKPÈ;Désiré;Mathématiques;L1;2025-2026;S1;Algèbre linéaire;Contrôle continu;Erreur de calcul;Coefficient incorrect;12,25;En attente;
+22C0008;ÉKOUÉ;Françoise;Physique;L3;2025-2026;S5;Thermodynamique;Examen;Erreur de saisie;Note recopiée à l'envers;13;En attente;ok
