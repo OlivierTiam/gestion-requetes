@@ -31,9 +31,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $brut = array_merge($requete, $saisie);
     $normalise = RowNormalizer::normalize($brut);
     if ($normalise['erreurs'] === []) {
-        $repo->update($id, $normalise['data']);
-        flash('success', 'Requête traitée.');
-        redirect('requete.php?id=' . $id);
+        try {
+            $repo->update($id, $normalise['data']);
+            flash('success', 'Requête traitée.');
+            redirect('requete.php?id=' . $id);
+        } catch (PDOException $ex) {
+            error_log('Traitement de la requête : ' . $ex);
+            $normalise['erreurs'] = ["L'enregistrement a échoué (erreur de base de données) : vérifiez les valeurs saisies."];
+        }
     }
     $erreurs = $normalise['erreurs'];
 }

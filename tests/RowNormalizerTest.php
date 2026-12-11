@@ -99,3 +99,45 @@ function test_acceptee_note_finale_invalide_une_seule_erreur(): void
     assert_eq(1, count($r['erreurs']));
     assert_true(str_starts_with($r['erreurs'][0], 'Note finale invalide'));
 }
+
+function test_semestre_formes_acceptees(): void
+{
+    foreach (['Semestre 1' => 'S1', 'semestre1' => 'S1', 's1' => 'S1', 'S 2' => 'S2', '3' => 'S3', 'S10' => 'S10'] as $in => $out) {
+        $r = RowNormalizer::normalize(ligne_valide(['semestre' => $in]));
+        assert_eq([], $r['erreurs'], $in);
+        assert_eq($out, $r['data']['semestre'], $in);
+    }
+}
+
+function test_semestre_invalide(): void
+{
+    $r = RowNormalizer::normalize(ligne_valide(['semestre' => 'Semestre premier']));
+    assert_eq(['Semestre invalide : « Semestre premier » (exemple : S1)'], $r['erreurs']);
+}
+
+function test_annee_academique_formes(): void
+{
+    foreach (['2025-2026' => '2025-2026', '2025/2026' => '2025-2026', '2025 - 2026' => '2025-2026'] as $in => $out) {
+        $r = RowNormalizer::normalize(ligne_valide(['annee_academique' => $in]));
+        assert_eq([], $r['erreurs'], $in);
+        assert_eq($out, $r['data']['annee_academique'], $in);
+    }
+    foreach (['2025', '2025-26', 'année en cours', '2025-2026-2027'] as $in) {
+        $r = RowNormalizer::normalize(ligne_valide(['annee_academique' => $in]));
+        assert_eq(["Année académique invalide : « $in » (exemple : 2025-2026)"], $r['erreurs'], $in);
+    }
+}
+
+function test_longueurs_maximales(): void
+{
+    $cas = [
+        'numero' => [20, 'Numéro trop long'], 'matricule' => [50, 'Matricule trop long'], 'nom' => [100, 'Nom trop long'],
+        'prenom' => [100, 'Prénom trop long'], 'filiere' => [100, 'Filière trop longue'], 'matiere' => [150, 'Matière trop longue'],
+    ];
+    foreach ($cas as $champ => [$max, $debut]) {
+        $r = RowNormalizer::normalize(ligne_valide([$champ => str_repeat('é', $max)]));
+        assert_eq([], $r['erreurs'], "$champ à la limite");
+        $r = RowNormalizer::normalize(ligne_valide([$champ => str_repeat('é', $max + 1)]));
+        assert_eq(["$debut ($max caractères maximum)"], $r['erreurs'], $champ);
+    }
+}

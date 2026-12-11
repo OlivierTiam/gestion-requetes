@@ -28,14 +28,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $normalise = RowNormalizer::normalize($brut);
     if ($normalise['erreurs'] === []) {
-        if ($existante) {
-            $repo->update($id, $normalise['data']);
-            flash('success', 'Requête modifiée.');
-            redirect('requete.php?id=' . $id);
+        try {
+            if ($existante) {
+                $repo->update($id, $normalise['data']);
+                flash('success', 'Requête modifiée.');
+                redirect('requete.php?id=' . $id);
+            }
+            $nouvelId = $repo->create($normalise['data']);
+            flash('success', 'Requête créée.');
+            redirect('requete.php?id=' . $nouvelId);
+        } catch (PDOException $ex) {
+            error_log('Enregistrement de la requête : ' . $ex);
+            $normalise['erreurs'] = ["L'enregistrement a échoué (erreur de base de données) : vérifiez les valeurs saisies, notamment les longueurs."];
         }
-        $nouvelId = $repo->create($normalise['data']);
-        flash('success', 'Requête créée.');
-        redirect('requete.php?id=' . $nouvelId);
     }
     $erreurs = $normalise['erreurs'];
     $valeurs = $brut;

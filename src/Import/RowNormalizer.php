@@ -11,6 +11,15 @@ class RowNormalizer
         'niveau' => Referentiel::NIVEAUX,
     ];
     private const NOTES = ['note_initiale', 'note_finale'];
+    /** Longueurs maximales des colonnes texte (database/tables.sql) : [caractères, accord de « long »]. */
+    private const LONGUEURS = [
+        'numero' => [20, 'long'],
+        'matricule' => [50, 'long'],
+        'nom' => [100, 'long'],
+        'prenom' => [100, 'long'],
+        'filiere' => [100, 'longue'],
+        'matiere' => [150, 'longue'],
+    ];
     private const DATES = ['date_depot', 'date_traitement'];
 
     /** @return array{data: array, erreurs: string[]} */
@@ -31,8 +40,12 @@ class RowNormalizer
                 continue;
             }
 
-            if ($champ === 'numero' || $champ === 'semestre') {
-                $data[$champ] = mb_strtoupper($valeur, 'UTF-8');
+            if ($champ === 'semestre') {
+                $data[$champ] = self::semestre($valeur, $erreurs);
+            } elseif ($champ === 'annee_academique') {
+                $data[$champ] = self::anneeAcademique($valeur, $erreurs);
+            } elseif ($champ === 'numero') {
+                $data[$champ] = self::longueur($champ, mb_strtoupper($valeur, 'UTF-8'), $label, $erreurs);
             } elseif (isset(self::ENUMS[$champ])) {
                 $data[$champ] = self::enumeration($champ, $valeur, $label, $erreurs);
             } elseif (in_array($champ, self::NOTES, true)) {
@@ -40,7 +53,7 @@ class RowNormalizer
             } elseif (in_array($champ, self::DATES, true)) {
                 $data[$champ] = self::date($valeur, $label, $erreurs);
             } else {
-                $data[$champ] = $valeur;
+                $data[$champ] = self::longueur($champ, $valeur, $label, $erreurs);
             }
         }
 
@@ -49,6 +62,38 @@ class RowNormalizer
             $erreurs[] = 'Une requête acceptée doit avoir une note finale.';
         }
         return ['data' => $data, 'erreurs' => $erreurs];
+    }
+
+    /** « Semestre 1 », « s1 », « 1 » => « S1 » ; le reste ne doit pas dépasser 3 caractères (colonne VARCHAR(3)). */
+    private static function semestre(string $valeur, array &$erreurs): ?string
+    {
+        if (preg_match('/^(?:s(?:emestre)?\s*)?(\d{1,2})$/i', $valeur, $m) === 1) {
+            return 'S' . $m[1];
+        }
+        if (mb_strlen($valeur, 'UTF-8') > 3) {
+            $erreurs[] = "Semestre invalide : « $valeur » (exemple : S1)";
+            return null;
+        }
+        return mb_strtoupper($valeur, 'UTF-8');
+    }
+
+    /** « 2025-2026 », « 2025 / 2026 », « 2025/2026 » => « 2025-2026 ». */
+    private static function anneeAcademique(string $valeur, array &$erreurs): ?string
+    {
+        if (preg_match('#^(\d{4})\s*[-/]\s*(\d{4})$#', $valeur, $m) === 1) {
+            return $m[1] . '-' . $m[2];
+        }
+        $erreurs[] = "Année académique invalide : « $valeur » (exemple : 2025-2026)";
+        return null;
+    }
+
+    private static function longueur(string $champ, string $valeur, string $label, array &$erreurs): string
+    {
+        if (isset(self::LONGUEURS[$champ]) && mb_strlen($valeur, 'UTF-8') > self::LONGUEURS[$champ][0]) {
+            [$max, $adjectif] = self::LONGUEURS[$champ];
+            $erreurs[] = "$label trop $adjectif ($max caractères maximum)";
+        }
+        return $valeur;
     }
 
     private static function valeurVide(string $champ): ?string
