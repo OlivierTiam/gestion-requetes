@@ -1,0 +1,5 @@
+.stat-card .display-6 { font-weight: 600; }
+.stat-card { border-left-width: .35rem; }
+.table > :not(caption) > * > * { vertical-align: middle; }
+.fiche dt { font-weight: 500; color: var(--bs-secondary-color); }
+.fiche dd { margin-bottom: .75rem; white-space: pre-line; }

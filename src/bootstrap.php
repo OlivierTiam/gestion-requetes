@@ -5,8 +5,10 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../config/config.php';
+date_default_timezone_set(APP_TIMEZONE);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/Referentiel.php';
 require_once __DIR__ . '/RequeteRepository.php';
 require_once __DIR__ . '/Import/ImportException.php';

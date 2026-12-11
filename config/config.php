@@ -5,3 +5,4 @@ const DB_NAME = 'gestion_requetes';
 const DB_USER = 'root';
 const DB_PASS = '';
 const APP_NAME = 'Gestion des requêtes';
+const APP_TIMEZONE = 'Europe/Paris';

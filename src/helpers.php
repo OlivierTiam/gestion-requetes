@@ -22,3 +22,32 @@ function flashes(): array
     unset($_SESSION['flash']);
     return $m;
 }
+
+const STATUT_BADGES = [
+    'En attente' => 'secondary',
+    'En cours' => 'primary',
+    'Acceptée' => 'success',
+    'Rejetée' => 'danger',
+];
+
+function statut_badge(?string $statut): string
+{
+    $classe = STATUT_BADGES[$statut ?? ''] ?? 'light';
+    return '<span class="badge text-bg-' . $classe . '">' . e($statut) . '</span>';
+}
+
+/** Date SQL (Y-m-d) → d/m/Y ; chaîne vide si absente. */
+function fmt_date(?string $date): string
+{
+    if ($date === null || $date === '') {
+        return '';
+    }
+    $d = DateTime::createFromFormat('Y-m-d', substr($date, 0, 10));
+    return $d ? $d->format('d/m/Y') : $date;
+}
+
+/** Note décimale → « 12,50 » ; chaîne vide si absente. */
+function fmt_note(null|string|float $note): string
+{
+    return ($note === null || $note === '') ? '' : number_format((float) $note, 2, ',', '');
+}

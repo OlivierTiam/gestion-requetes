@@ -41,7 +41,7 @@ class Exporter
                     $cellule->setValueExplicit((float)$valeur, DataType::TYPE_NUMERIC);
                     $cellule->getStyle()->getNumberFormat()->setFormatCode('0.00');
                 } elseif (in_array($champ, self::CHAMPS_DATE, true) && ($ts = strtotime((string)$valeur)) !== false) {
-                    $cellule->setValueExplicit(Date::PHPToExcel($ts), DataType::TYPE_NUMERIC);
+                    $cellule->setValueExplicit(Date::PHPToExcel(new DateTime(date("Y-m-d", $ts))), DataType::TYPE_NUMERIC);
                     $cellule->getStyle()->getNumberFormat()->setFormatCode('dd/mm/yyyy');
                 } else {
                     $cellule->setValueExplicit((string)$valeur, DataType::TYPE_STRING);
