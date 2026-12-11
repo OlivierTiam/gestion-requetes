@@ -1,0 +1,6 @@
+{
+    "require": {
+        "phpoffice/phpspreadsheet": "^5.12",
+        "twbs/bootstrap": "^5.3"
+    }
+}
