@@ -1,0 +1,4 @@
+Numéro;Date de dépôt;Matricule;Nom;Prénom;Filière;Niveau;Année académique;Semestre;Matière;Type d'évaluation;Motif;Description;Note initiale;Note finale;Statut;Décision;Date de traitement
+;03/11/2026;M001;Dupont;Hélène;Génie Civil;L2;2025-2026;S1;Écriture;Examen;10;12,5;Erreur de calcul;Note mal reportée;En attente;;
+;04/11/2026;M002;Martin;Éric;Génie Civil;L3;2025-2026;S2;Résistance des matériaux;Contrôle continu;8;11;Note absente;;En cours;;
+;05/11/2026;M003;Bernard;Zoé;Lettres;L1;2025-2026;S1;Écriture;Rattrapage;9,5;;Autre;Précision;En attente;;

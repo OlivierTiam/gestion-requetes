@@ -9,3 +9,5 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/Referentiel.php';
 require_once __DIR__ . '/RequeteRepository.php';
+require_once __DIR__ . '/Import/ImportException.php';
+require_once __DIR__ . '/Import/FileReader.php';
