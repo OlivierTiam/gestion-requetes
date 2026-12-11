@@ -118,3 +118,20 @@ function test_distinct_values(): void
         assert_true(true);
     }
 }
+
+function test_update_statut_seul_conserve_date_existante(): void
+{
+    $repo = repo_vide();
+    $id = $repo->create(requete_exemple(['statut' => 'Acceptée', 'note_finale' => '12', 'date_traitement' => '2026-02-01']));
+    $repo->update($id, ['statut' => 'Rejetée']);
+    assert_eq('2026-02-01', $repo->find($id)['date_traitement'], 'date en base conservée');
+    assert_eq('Rejetée', $repo->find($id)['statut'], 'statut modifié');
+}
+
+function test_update_statut_seul_remplit_date_vide(): void
+{
+    $repo = repo_vide();
+    $id = $repo->create(requete_exemple());
+    $repo->update($id, ['statut' => 'Rejetée']);
+    assert_eq(date('Y-m-d'), $repo->find($id)['date_traitement'], 'date du jour');
+}

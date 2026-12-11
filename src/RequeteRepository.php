@@ -12,6 +12,7 @@ final class RequeteRepository
     public function create(array $data): int
     {
         $data = $this->preparer($data);
+        $data = $this->remplirDateTraitement($data, null);
         $cols = array_keys($data);
         $sql = 'INSERT INTO requetes (' . implode(', ', $cols) . ') VALUES (:' . implode(', :', $cols) . ')';
         $this->pdo->prepare($sql)->execute($data);
@@ -24,6 +25,7 @@ final class RequeteRepository
     public function update(int $id, array $data): void
     {
         $data = $this->preparer($data);
+        $data = $this->remplirDateTraitement($data, $this->find($id));
         if ($data === []) {
             return;
         }
@@ -131,8 +133,14 @@ final class RequeteRepository
                 $data[$col] = null;
             }
         }
+        return $data;
+    }
+
+    /** Statut Acceptée/Rejetée : date_traitement = date déjà en base, sinon aujourd'hui, si elle est vide. */
+    private function remplirDateTraitement(array $data, ?array $actuel): array
+    {
         if (in_array($data['statut'] ?? null, ['Acceptée', 'Rejetée'], true) && empty($data['date_traitement'])) {
-            $data['date_traitement'] = date('Y-m-d');
+            $data['date_traitement'] = $actuel['date_traitement'] ?? date('Y-m-d');
         }
         return $data;
     }
