@@ -44,7 +44,8 @@ class RowNormalizer
             }
         }
 
-        if ($data['statut'] === 'Acceptée' && $data['note_finale'] === null) {
+        $noteFinaleSaisie = trim((string)($brut['note_finale'] ?? '')) !== '';
+        if ($data['statut'] === 'Acceptée' && $data['note_finale'] === null && !$noteFinaleSaisie) {
             $erreurs[] = 'Une requête acceptée doit avoir une note finale.';
         }
         return ['data' => $data, 'erreurs' => $erreurs];

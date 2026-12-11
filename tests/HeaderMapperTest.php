@@ -68,3 +68,36 @@ function test_contient_et_plus_long_terme(): void
     assert_eq('niveau', $r['map'][1]);
     assert_eq('date_depot', $r['map'][3]);
 }
+
+function test_labels_aller_retour(): void
+{
+    $r = HeaderMapper::detect([1 => array_column(Referentiel::CHAMPS, 'label')]);
+    assert_eq(array_keys(Referentiel::CHAMPS), array_values($r['map']));
+    assert_eq(18, count($r['map']));
+    assert_eq([], $r['manquants']);
+    assert_eq([], $r['inconnues']);
+}
+
+function test_exact_prioritaire_sur_contient(): void
+{
+    $r = HeaderMapper::detect([0 => ["Nom et prénom de l'étudiant", 'Nom', 'Matricule', 'Matière']]);
+    assert_eq('nom', $r['map'][1]);
+    assert_true(($r['map'][0] ?? null) !== 'nom', 'cellule 0 ne prend pas nom');
+    assert_eq([0 => 'prenom', 1 => 'nom', 2 => 'matricule', 3 => 'matiere'], $r['map']);
+}
+
+function test_date_decision_vers_date_traitement(): void
+{
+    foreach (['Date de la décision', 'Date décision', 'Date de réponse'] as $h) {
+        $r = HeaderMapper::detect([0 => ['Matricule', 'Nom', 'Réponse', $h]]);
+        assert_eq('date_traitement', $r['map'][3], $h);
+        assert_eq('decision', $r['map'][2], $h);
+    }
+}
+
+function test_cellule_vide_positions(): void
+{
+    $r = HeaderMapper::detect([0 => ['Matricule', '', 'Nom', 'Note obtenue']]);
+    assert_eq([0 => 'matricule', 2 => 'nom', 3 => 'note_initiale'], $r['map']);
+    assert_eq([], $r['inconnues']);
+}

@@ -25,6 +25,6 @@ final class Referentiel
         'note_finale' => ['label' => 'Note finale', 'obligatoire' => false, 'synonymes' => ['note apres', 'nouvelle note', 'note corrigee', 'note revisee']],
         'statut' => ['label' => 'Statut', 'obligatoire' => false, 'synonymes' => ['etat', 'situation', 'avancement']],
         'decision' => ['label' => 'Décision', 'obligatoire' => false, 'synonymes' => ['decision du prof', 'avis', 'reponse', 'commentaire prof', 'commentaire', 'observation', 'observations']],
-        'date_traitement' => ['label' => 'Date de traitement', 'obligatoire' => false, 'synonymes' => ['traitee le', 'date decision', 'date de decision']],
+        'date_traitement' => ['label' => 'Date de traitement', 'obligatoire' => false, 'synonymes' => ['traitee le', 'date decision', 'date de decision', 'date de la decision', 'date de reponse']],
     ];
 }

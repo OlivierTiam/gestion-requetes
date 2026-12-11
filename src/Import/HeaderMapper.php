@@ -65,19 +65,35 @@ class HeaderMapper
         $map = [];
         $inconnues = [];
         $pris = [];
+        $normalises = [];
         foreach ($cellules as $i => $texte) {
             $n = self::normalize((string)$texte);
-            if ($n === '') {
+            if ($n !== '') {
+                $normalises[$i] = $n;
+            }
+        }
+        // Passe 1 : égalité exacte sur toute la ligne.
+        foreach ($normalises as $i => $n) {
+            $champ = self::trouverExact($n, $termes, $pris);
+            if ($champ !== null) {
+                $pris[$champ] = true;
+                $map[$i] = $champ;
+            }
+        }
+        // Passe 2 : « contient » sur les cellules restantes.
+        foreach ($normalises as $i => $n) {
+            if (isset($map[$i])) {
                 continue;
             }
-            $champ = self::trouverChamp($n, $termes, $pris);
+            $champ = self::trouverContenu($n, $termes, $pris);
             if ($champ === null) {
-                $inconnues[] = trim((string)$texte);
+                $inconnues[] = trim((string)$cellules[$i]);
                 continue;
             }
             $pris[$champ] = true;
             $map[$i] = $champ;
         }
+        ksort($map);
         return ['map' => $map, 'inconnues' => $inconnues];
     }
 
@@ -96,13 +112,18 @@ class HeaderMapper
         return $cache;
     }
 
-    private static function trouverChamp(string $n, array $termes, array $pris): ?string
+    private static function trouverExact(string $n, array $termes, array $pris): ?string
     {
         foreach ($termes as [$terme, $champ]) {
             if ($terme === $n && !isset($pris[$champ])) {
                 return $champ;
             }
         }
+        return null;
+    }
+
+    private static function trouverContenu(string $n, array $termes, array $pris): ?string
+    {
         $meilleur = null;
         $longueur = 0;
         $entoure = ' ' . $n . ' ';

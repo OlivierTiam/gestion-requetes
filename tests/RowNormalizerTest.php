@@ -92,3 +92,10 @@ function test_acceptee_sans_note_finale(): void
     $r = RowNormalizer::normalize(ligne_valide(['statut' => 'Acceptée']));
     assert_eq(['Une requête acceptée doit avoir une note finale.'], $r['erreurs']);
 }
+
+function test_acceptee_note_finale_invalide_une_seule_erreur(): void
+{
+    $r = RowNormalizer::normalize(ligne_valide(['statut' => 'Acceptée', 'note_finale' => 'abc']));
+    assert_eq(1, count($r['erreurs']));
+    assert_true(str_starts_with($r['erreurs'][0], 'Note finale invalide'));
+}
