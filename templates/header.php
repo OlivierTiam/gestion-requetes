@@ -1,13 +1,13 @@
 <?php
 /** @var string $titre */
-$page = basename($_SERVER['SCRIPT_NAME']);
+$pageActive = basename($_SERVER['SCRIPT_NAME']);
 $liens = [
     'index.php' => ['Tableau de bord', ['index.php']],
     'requetes.php' => ['Requêtes', ['requetes.php', 'requete.php']],
     'requete_form.php' => ['Nouvelle requête', ['requete_form.php']],
     'import.php' => ['Importer', ['import.php']],
 ];
-$editionId = $page === 'requete_form.php' && isset($_GET['id']);
+$editionId = $pageActive === 'requete_form.php' && isset($_GET['id']);
 ?><!doctype html>
 <html lang="fr">
 <head>
@@ -28,7 +28,7 @@ $editionId = $page === 'requete_form.php' && isset($_GET['id']);
             <ul class="navbar-nav me-auto">
                 <?php foreach ($liens as $url => [$label, $actifs]): ?>
                     <?php
-                    $actif = in_array($page, $actifs, true);
+                    $actif = in_array($pageActive, $actifs, true);
                     if ($url === 'requetes.php' && $editionId) { $actif = true; }
                     if ($url === 'requete_form.php' && $editionId) { $actif = false; }
                     ?>

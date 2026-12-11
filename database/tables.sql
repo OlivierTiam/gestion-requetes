@@ -1,4 +1,4 @@
-CREATE TABLE requetes (
+CREATE TABLE IF NOT EXISTS requetes (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     numero VARCHAR(20) NULL UNIQUE,
     date_depot DATE NOT NULL,
@@ -24,7 +24,7 @@ CREATE TABLE requetes (
     INDEX idx_matricule (matricule)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE utilisateurs (
+CREATE TABLE IF NOT EXISTS utilisateurs (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     login VARCHAR(50) NOT NULL UNIQUE,
     mot_de_passe VARCHAR(255) NOT NULL,

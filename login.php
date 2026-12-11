@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/src/bootstrap.php';
 
-if (!is_installed()) {
+if (!est_installe()) {
     redirect('install.php');
 }
 if (current_user() !== null) {

@@ -1,19 +1,6 @@
 <?php
 require_once __DIR__ . '/src/bootstrap.php';
 
-/** Vrai si le verrou existe ou si un compte existe déjà. */
-function deja_installe(): bool
-{
-    if (is_installed()) {
-        return true;
-    }
-    try {
-        return (int) db()->query('SELECT COUNT(*) FROM utilisateurs')->fetchColumn() > 0;
-    } catch (PDOException) {
-        return false; // base ou table absente : pas encore installé
-    }
-}
-
 /** Exécute un fichier SQL instruction par instruction (les erreurs de chaque instruction remontent). */
 function executer_sql(PDO $pdo, string $fichier): void
 {
@@ -26,7 +13,7 @@ function executer_sql(PDO $pdo, string $fichier): void
     }
 }
 
-$installe = deja_installe();
+$installe = est_installe();
 $erreurs = [];
 $valeurs = ['nom' => '', 'login' => '', 'exemples' => true];
 
@@ -61,18 +48,18 @@ if (!$installe && $_SERVER['REQUEST_METHOD'] === 'POST') {
             );
             $serveur->exec('CREATE DATABASE IF NOT EXISTS `' . DB_NAME . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
             $pdo = db();
-            $existe = $pdo->query("SHOW TABLES LIKE 'requetes'")->fetchColumn() !== false;
-            if (!$existe) {
-                executer_sql($pdo, __DIR__ . '/database/tables.sql');
-                if ($valeurs['exemples']) {
-                    executer_sql($pdo, __DIR__ . '/database/seed.sql');
-                }
+            executer_sql($pdo, __DIR__ . '/database/tables.sql');
+            if ($valeurs['exemples'] && (int) $pdo->query('SELECT COUNT(*) FROM requetes')->fetchColumn() === 0) {
+                executer_sql($pdo, __DIR__ . '/database/seed.sql');
             }
             $pdo->prepare('INSERT INTO utilisateurs (login, mot_de_passe, nom) VALUES (?, ?, ?)')
                 ->execute([$valeurs['login'], password_hash($mdp, PASSWORD_DEFAULT), $valeurs['nom']]);
-            file_put_contents(LOCK_FILE, date('c') . "\n");
-            flash('success', 'Installation terminée. Vous pouvez vous connecter.');
-            redirect('login.php');
+            if (@file_put_contents(LOCK_FILE, date('c') . "\n") === false) {
+                $erreurs[] = "Le compte a été créé, mais le fichier de verrouillage n'a pas pu être écrit : le dossier storage/ doit être accessible en écriture. Corrigez les droits du dossier, puis rechargez cette page.";
+            } else {
+                flash('success', 'Installation terminée. Vous pouvez vous connecter.');
+                redirect('login.php');
+            }
         } catch (PDOException $ex) {
             $erreurs[] = "Échec de l'installation (base de données) : " . $ex->getMessage();
         }

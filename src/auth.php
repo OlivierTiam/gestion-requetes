@@ -1,9 +1,21 @@
 <?php
 const LOCK_FILE = __DIR__ . '/../storage/installed.lock';
 
-function is_installed(): bool
+/** Installée si le verrou existe ou si un compte existe ; recrée le verrou manquant quand un compte existe. */
+function est_installe(): bool
 {
-    return is_file(LOCK_FILE);
+    if (is_file(LOCK_FILE)) {
+        return true;
+    }
+    try {
+        $compte = (int) db()->query('SELECT COUNT(*) FROM utilisateurs')->fetchColumn() > 0;
+    } catch (PDOException) {
+        return false; // base ou table absente : pas encore installé
+    }
+    if ($compte) {
+        @file_put_contents(LOCK_FILE, date('c') . "\n");
+    }
+    return $compte;
 }
 
 function current_user(): ?array
