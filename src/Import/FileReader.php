@@ -46,7 +46,7 @@ class FileReader
     }
 
     /**
-     * Séparateur donnant le plus de colonnes (>= 2), constant sur les 10 premières lignes non vides.
+     * Séparateur au meilleur score (voir score()) ; égalité : ordre ; , tab |.
      * Repli : ';'.
      */
     public static function detectSeparator(string $texte): string
@@ -55,7 +55,7 @@ class FileReader
         $meilleur = ';';
         $max = 1;
         foreach (self::SEPARATEURS as $sep) {
-            $nb = self::colonnesConstantes($texte, $sep);
+            $nb = self::score($texte, $sep);
             if ($nb > $max) {
                 $max = $nb;
                 $meilleur = $sep;
@@ -64,28 +64,40 @@ class FileReader
         return $meilleur;
     }
 
-    /** Nombre de colonnes si constant sur les 10 premières lignes non vides, sinon 0. */
-    private static function colonnesConstantes(string $texte, string $sep): int
+    /**
+     * Score d'un séparateur : nombre de colonnes modal sur les 10 premières lignes non vides,
+     * s'il est >= 2 et partagé par au moins la moitié des lignes, sinon 0.
+     */
+    private static function score(string $texte, string $sep): int
     {
         $flux = fopen('php://temp', 'r+');
         fwrite($flux, $texte);
         rewind($flux);
-        $nb = null;
+        $comptes = [];
         $vues = 0;
         while ($vues < 10 && ($champs = fgetcsv($flux, null, $sep, '"', '')) !== false) {
             if (self::ligneVide($champs)) {
                 continue;
             }
             $vues++;
-            if ($nb === null) {
-                $nb = count($champs);
-            } elseif ($nb !== count($champs)) {
-                fclose($flux);
-                return 0;
-            }
+            $nb = count($champs);
+            $comptes[$nb] = ($comptes[$nb] ?? 0) + 1;
         }
         fclose($flux);
-        return $nb ?? 0;
+        if ($vues === 0) {
+            return 0;
+        }
+        arsort($comptes);
+        // À égalité de fréquence, on retient le plus grand nombre de colonnes.
+        $modal = 0;
+        $freq = 0;
+        foreach ($comptes as $nb => $f) {
+            if ($f > $freq || ($f === $freq && $nb > $modal)) {
+                $modal = $nb;
+                $freq = $f;
+            }
+        }
+        return ($modal >= 2 && $freq * 2 >= $vues) ? $modal : 0;
     }
 
     private static function readCsv(string $chemin): array
@@ -93,6 +105,9 @@ class FileReader
         $octets = file_get_contents($chemin);
         if ($octets === false) {
             throw new ImportException('Impossible de lire le fichier.');
+        }
+        if (str_contains($octets, "\0") || str_starts_with($octets, '%PDF') || str_starts_with($octets, "PK\x03\x04")) {
+            throw new ImportException("Le fichier n'est pas un fichier texte CSV valide.");
         }
         if (self::detectEncoding($octets) === 'Windows-1252') {
             $octets = mb_convert_encoding($octets, 'UTF-8', 'Windows-1252');
@@ -109,7 +124,7 @@ class FileReader
         while (($champs = fgetcsv($flux, null, $sep, '"', '')) !== false) {
             $fin = ftell($flux);
             if (!self::ligneVide($champs)) {
-                $lignes[$numero] = array_map(fn($c) => trim((string)$c), $champs);
+                $lignes[$numero] = array_map(fn($c) => self::nettoyer((string)$c), $champs);
             }
             // Un champ entre guillemets peut s'étendre sur plusieurs lignes du fichier.
             $numero += substr_count($texte, "\n", $debut, $fin - $debut);
@@ -158,7 +173,13 @@ class FileReader
         if (is_bool($v)) {
             return $v ? '1' : '0';
         }
-        return trim($cellule->getFormattedValue());
+        return self::nettoyer($cellule->getFormattedValue());
+    }
+
+    /** trim() qui retire aussi l'espace insécable (U+00A0) souvent écrit par Excel. */
+    private static function nettoyer(string $s): string
+    {
+        return preg_replace('/^[\s\x{A0}]+|[\s\x{A0}]+$/u', '', $s) ?? trim($s);
     }
 
     private static function retirerBom(string $s): string
@@ -174,7 +195,7 @@ class FileReader
     private static function ligneVide(array $champs): bool
     {
         foreach ($champs as $c) {
-            if (trim((string)$c) !== '') {
+            if (self::nettoyer((string)$c) !== '') {
                 return false;
             }
         }

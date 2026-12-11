@@ -30,7 +30,10 @@ function test_csv_excel_fr_ansi_accents(): void
     assert_eq('Génie Civil', $lignes[2][5], 'Génie');
     assert_eq('Écriture', $lignes[2][9], 'Écriture');
     assert_eq('Hélène', $lignes[2][4], 'Hélène');
-    assert_eq('12,5', $lignes[2][12], 'note avec virgule intacte');
+    assert_eq('Erreur de calcul', $lignes[2][11], 'motif sous son en-tête');
+    assert_eq('12,5', $lignes[2][13], 'note initiale avec virgule intacte');
+    assert_eq('Acceptée', $lignes[2][15], 'statut');
+    assert_eq('Rattrapage', $lignes[4][10], 'type');
 }
 
 function test_csv_bom_virgule(): void
@@ -146,4 +149,32 @@ function test_fichier_introuvable_exception(): void
 {
     $e = fr_exception(fn() => FileReader::read(sys_get_temp_dir() . '/nexiste_pas.csv', 'a.csv'));
     assert_true($e !== null, 'exception attendue');
+}
+
+function test_binaire_renomme_csv_exception(): void
+{
+    foreach (['csv', 'txt'] as $ext) {
+        $p = fr_tmp("%PDF-1.4\n1 0 obj\0\0 stream\xFF\xFE", $ext);
+        $e = fr_exception(fn() => FileReader::read($p, 'faux.' . $ext));
+        unlink($p);
+        assert_true($e !== null, "exception attendue pour .$ext");
+        assert_eq("Le fichier n'est pas un fichier texte CSV valide.", $e->getMessage());
+    }
+}
+
+function test_separateur_tolerant_titre_et_ligne_irreguliere(): void
+{
+    assert_eq(',', FileReader::detectSeparator("Liste des requêtes\nNom,Note,Type\nA,1,X\nB,2,Y\n"), 'titre au-dessus');
+    assert_eq(',', FileReader::detectSeparator("Nom,Note,Type\nA,1,X\nB,2,Y,Z\nC,3,X\n"), 'ligne irrégulière');
+    assert_eq("\t", FileReader::detectSeparator("Titre\nA\tB\tC\n1\t2\t3\n4\t5\t6\n"), 'tabulation avec titre');
+}
+
+function test_espace_insecable_nettoye(): void
+{
+    $nbsp = "\xC2\xA0";
+    $p = fr_tmp("a;b\n$nbsp;$nbsp\n{$nbsp}x$nbsp;y\n");
+    $lignes = FileReader::read($p, 'a.csv');
+    unlink($p);
+    assert_eq([1, 3], array_keys($lignes), 'ligne NBSP seule retirée');
+    assert_eq(['x', 'y'], $lignes[3], 'NBSP rogné');
 }
