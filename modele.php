@@ -9,6 +9,16 @@ if ($format !== 'xlsx' && $format !== 'csv') {
     exit('Format de modèle inconnu : utilisez format=xlsx ou format=csv.');
 }
 
+if ($format === 'xlsx' && ($erreurZip = verifier_extension_zip()) !== null) {
+    http_response_code(500);
+    $titre = 'Extension zip manquante';
+    require __DIR__ . '/templates/header.php';
+    echo '<div class="alert alert-danger" role="alert">' . e($erreurZip) . '</div>';
+    echo '<a class="btn btn-outline-secondary" href="requetes.php">Retour</a>';
+    require __DIR__ . '/templates/footer.php';
+    exit;
+}
+
 // Une seule ligne d'exemple ; le numéro reste vide (une nouvelle requête sera créée).
 $exemple = [
     'numero' => '',

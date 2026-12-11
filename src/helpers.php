@@ -74,3 +74,14 @@ function envoyer_fichier(string $chemin, string $nom, string $contentType): neve
     unlink($chemin);
     exit;
 }
+
+/** Message d'aide (français) si l'extension PHP « zip » manque (nécessaire pour les fichiers Excel), sinon null. */
+function verifier_extension_zip(): ?string
+{
+    if (class_exists('ZipArchive')) {
+        return null;
+    }
+    return "L'extension PHP « zip » n'est pas activée : les fichiers Excel (.xlsx) ne peuvent pas être lus ni créés. "
+        . 'Dans Laragon : Menu > PHP > Extensions > zip (cocher « zip »), puis redémarrez Laragon. '
+        . 'En attendant, vous pouvez utiliser le format CSV.';
+}

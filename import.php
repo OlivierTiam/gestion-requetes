@@ -45,6 +45,9 @@ function controler_envoi(): array
     if (!in_array($ext, IMPORT_EXTENSIONS, true)) {
         throw new ImportException('Format non accepté : choisissez un fichier .xlsx, .xls, .csv ou .txt.');
     }
+    if (($ext === 'xlsx' || $ext === 'xls') && ($erreurZip = verifier_extension_zip()) !== null) {
+        throw new ImportException($erreurZip);
+    }
     return [$f['tmp_name'], $ext];
 }
 
@@ -77,7 +80,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         try {
             $res = (new ImportService($repo))->enregistrer($analyse);
-        } catch (Throwable) {
+        } catch (Throwable $ex) {
+            error_log('Import : échec de l\'enregistrement : ' . $ex);
             flash('danger', "L'import a échoué : aucune requête n'a été enregistrée.");
             redirect('import.php?apercu=1');
         }
@@ -218,7 +222,7 @@ else:
             <thead class="table-light">
             <tr>
                 <th>Ligne</th><th>Action</th><th>Numéro</th><th>Matricule</th><th>Nom et prénom</th>
-                <th>Matière</th><th>Statut</th><th class="text-end">Note initiale</th><th>Erreurs</th>
+                <th>Matière</th><th>Statut</th><th class="text-end">Note initiale</th><th class="text-end">Note finale</th><th>Décision</th><th>Erreurs</th>
             </tr>
             </thead>
             <tbody>
@@ -239,6 +243,8 @@ else:
                     <td><?= e((string) ($d['matiere'] ?? '')) ?></td>
                     <td><?= e((string) ($d['statut'] ?? '')) ?></td>
                     <td class="text-end"><?= e(fmt_note($d['note_initiale'] ?? null)) ?></td>
+                    <td class="text-end"><?= e(fmt_note($d['note_finale'] ?? null)) ?></td>
+                    <td class="small"><?= e(mb_strimwidth((string) ($d['decision'] ?? ''), 0, 60, '…', 'UTF-8')) ?></td>
                     <td>
                         <?php if ($l['erreurs'] !== []): ?>
                             <ul class="mb-0 ps-3 small text-danger">
@@ -249,7 +255,7 @@ else:
                 </tr>
             <?php endforeach; ?>
             <?php if ($analyse['lignes'] === []): ?>
-                <tr><td colspan="9" class="text-center text-muted py-3">Aucune ligne de données dans ce fichier.</td></tr>
+                <tr><td colspan="11" class="text-center text-muted py-3">Aucune ligne de données dans ce fichier.</td></tr>
             <?php endif; ?>
             </tbody>
         </table>
