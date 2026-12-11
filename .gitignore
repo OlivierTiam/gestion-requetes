@@ -1,0 +1,5 @@
+vendor/
+storage/imports/*
+!storage/imports/.htaccess
+storage/installed.lock
+.superpowers/
