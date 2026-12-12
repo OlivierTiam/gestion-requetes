@@ -3,3 +3,25 @@
 .table > :not(caption) > * > * { vertical-align: middle; }
 .fiche dt { font-weight: 500; color: var(--bs-secondary-color); }
 .fiche dd { margin-bottom: .75rem; white-space: pre-line; }
+
+/* Statistiques */
+.stats-barre { height: .35rem; }
+.stats-empilee { height: 1.4rem; }
+.legende { display: inline-block; width: .75rem; height: .75rem; border-radius: 2px; margin-right: .4rem; vertical-align: -1px; }
+.stats-mois { display: flex; align-items: flex-end; gap: .75rem; height: 12rem; overflow-x: auto; }
+.stats-mois-col { flex: 1 0 3.5rem; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.stats-mois-barre { width: 70%; max-width: 4rem; min-height: 2px; border-radius: 3px 3px 0 0; }
+.print-only { display: none; }
+
+/* Impression : seulement le contenu, couleurs conservées */
+@media print {
+    .navbar, .no-print, .alert-dismissible { display: none !important; }
+    .print-only { display: block; }
+    body { background: #fff !important; }
+    .card { break-inside: avoid; box-shadow: none !important; }
+    .progress, .progress-bar, .stats-mois-barre, .legende, .badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .col-xl-2 { width: 33.33%; }
+}
+
+/* Barre de navigation : pas de retour à la ligne dans les liens et boutons */
+.navbar .nav-link, .navbar .btn, .navbar-text { white-space: nowrap; }

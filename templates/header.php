@@ -6,6 +6,7 @@ $liens = [
     'requetes.php' => ['Requêtes', ['requetes.php', 'requete.php']],
     'requete_form.php' => ['Nouvelle requête', ['requete_form.php']],
     'import.php' => ['Importer', ['import.php']],
+    'statistiques.php' => ['Statistiques', ['statistiques.php']],
 ];
 $editionId = $pageActive === 'requete_form.php' && isset($_GET['id']);
 ?><!doctype html>
@@ -15,10 +16,10 @@ $editionId = $pageActive === 'requete_form.php' && isset($_GET['id']);
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($titre) ?> – <?= e(APP_NAME) ?></title>
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
-    <link rel="stylesheet" href="assets/css/app.css">
+    <link rel="stylesheet" href="assets/css/app.css?v=<?= (int) @filemtime(__DIR__ . '/../assets/css/app.css') ?>">
 </head>
 <body class="bg-body-tertiary">
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+<nav class="navbar navbar-expand-xl navbar-dark bg-dark mb-4">
     <div class="container">
         <a class="navbar-brand" href="index.php"><?= e(APP_NAME) ?></a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Afficher le menu">

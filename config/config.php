@@ -13,6 +13,7 @@ $defauts = [
     'DB_PASS' => '',
     'APP_NAME' => 'Gestion des requêtes',
     'APP_TIMEZONE' => 'Europe/Paris',
+    'DELAI_ALERTE_JOURS' => 15, // statistiques : requête non traitée « en retard » au-delà de ce nombre de jours
 ];
 foreach ($defauts as $nom => $valeur) {
     if (!defined($nom)) {

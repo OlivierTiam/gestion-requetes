@@ -88,3 +88,36 @@ function verifier_extension_zip(): ?string
         . 'Puis redémarrez Apache. '
         . 'En attendant, vous pouvez utiliser le format CSV.';
 }
+
+/** Nombre → format français (« 66,7 ») ; $vide si absent. */
+function fmt_nombre(null|int|float $n, int $decimales = 1, string $vide = '—'): string
+{
+    return $n === null ? $vide : number_format((float) $n, $decimales, ',', ' ');
+}
+
+/** « 2026-01 » → « janv. 2026 ». */
+function fmt_mois(string $mois): string
+{
+    $noms = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    [$a, $m] = array_map('intval', explode('-', $mois) + [1 => 0]);
+    return ($noms[$m - 1] ?? $mois) . ' ' . $a;
+}
+
+/** Filtres de la page Statistiques lus dans l'URL. */
+function filtres_statistiques_depuis_get(): array
+{
+    return array_intersect_key(filtres_depuis_get(), array_flip(Statistiques::FILTRES));
+}
+
+/** ['filiere' => 'Informatique'] → ['Filière : Informatique'] (filtres vides ignorés). */
+function libelles_filtres_statistiques(array $filtres): array
+{
+    $noms = ['annee_academique' => 'Année académique', 'semestre' => 'Semestre', 'filiere' => 'Filière', 'niveau' => 'Niveau'];
+    $libelles = [];
+    foreach ($noms as $cle => $nom) {
+        if (($filtres[$cle] ?? '') !== '') {
+            $libelles[] = $nom . ' : ' . $filtres[$cle];
+        }
+    }
+    return $libelles;
+}
