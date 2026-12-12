@@ -90,7 +90,7 @@ Le formulaire d'installation propose la case **« Charger des données d'exemple
   - Indicateurs : nombre de requêtes, **taux d'acceptation** (acceptées ÷ requêtes décidées), **gain moyen** de points sur les requêtes acceptées, nombre d'étudiants qui **passent la moyenne** grâce à leur requête, **délai moyen** entre dépôt et décision, requêtes **en retard**.
   - Répartitions par statut, motif, matière (les plus réclamées en premier), filière, niveau, type d'évaluation, et évolution mois par mois.
   - Liste des requêtes non traitées depuis plus de 15 jours (seuil réglable avec `DELAI_ALERTE_JOURS` dans `config/config.local.php`).
-  - Bouton « Exporter Excel » : un classeur avec une feuille par tableau. Bouton « Imprimer » : version papier sans menus, avec la date et les filtres.
+  - Bouton « Exporter Excel » : un classeur avec une feuille par tableau, chacune avec son **graphique Excel** (camembert des statuts, barres empilées acceptées / rejetées / non traitées par matière, motif, filière, niveau et type d'évaluation, histogramme mensuel). Les graphiques sont de vrais graphiques Excel, modifiables. Bouton « Imprimer » : version papier sans menus, avec la date et les filtres.
 - **Mot de passe** : bouton « Mot de passe » en haut à droite. Saisissez le mot de passe actuel puis deux fois le nouveau (8 caractères minimum, différent de l'actuel).
 
 Des fichiers d'essai sont dans le dossier `exemples/` (un .xlsx valide, et un CSV « Excel français » avec 2 lignes volontairement en erreur). Le menu Importer propose aussi un modèle à télécharger.

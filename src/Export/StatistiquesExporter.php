@@ -1,21 +1,34 @@
 <?php
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Chart\Axis;
+use PhpOffice\PhpSpreadsheet\Chart\Chart;
+use PhpOffice\PhpSpreadsheet\Chart\DataSeries;
+use PhpOffice\PhpSpreadsheet\Chart\DataSeriesValues;
+use PhpOffice\PhpSpreadsheet\Chart\Legend;
+use PhpOffice\PhpSpreadsheet\Chart\PlotArea;
+use PhpOffice\PhpSpreadsheet\Chart\Properties;
+use PhpOffice\PhpSpreadsheet\Chart\Title;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
-/** Classeur Excel des statistiques : une feuille « Résumé » puis une feuille par répartition. */
+/**
+ * Classeur Excel des statistiques : une feuille « Résumé » puis une feuille par répartition,
+ * chacune avec son graphique Excel natif (modifiable dans Excel). Pas de graphique pour un tableau vide.
+ */
 final class StatistiquesExporter
 {
     private const DIMENSIONS = [
-        'matiere' => ['Par matière', 'Matière'],
-        'motif' => ['Par motif', 'Motif'],
-        'filiere' => ['Par filière', 'Filière'],
-        'niveau' => ['Par niveau', 'Niveau'],
-        'type_evaluation' => ["Par type d'évaluation", "Type d'évaluation"],
+        'matiere' => ['Par matière', 'Matière', 'Requêtes par matière'],
+        'motif' => ['Par motif', 'Motif', 'Requêtes par motif'],
+        'filiere' => ['Par filière', 'Filière', 'Requêtes par filière'],
+        'niveau' => ['Par niveau', 'Niveau', 'Requêtes par niveau'],
+        'type_evaluation' => ["Par type d'évaluation", "Type d'évaluation", "Requêtes par type d'évaluation"],
     ];
+    /** Mêmes couleurs que la page : gris, bleu, vert, rouge (Bootstrap). */
+    private const COULEURS_STATUT = ['En attente' => '6C757D', 'En cours' => '0D6EFD', 'Acceptée' => '198754', 'Rejetée' => 'DC3545'];
 
     public static function nomFichier(): string
     {
@@ -28,17 +41,26 @@ final class StatistiquesExporter
         $classeur = new Spreadsheet();
         self::resume($classeur->getActiveSheet(), $stats, $libellesFiltres);
 
-        foreach (self::DIMENSIONS as $colonne => [$titre, $entete]) {
+        foreach (self::DIMENSIONS as $colonne => [$titre, $entete, $titreGraphique]) {
             $lignes = array_map(fn(array $l) => [
                 $l['valeur'], $l['total'], $l['acceptees'], $l['rejetees'], $l['ouvertes'], $l['taux'], $l['gain_moyen'],
             ], $stats->parDimension($colonne));
-            self::tableau($classeur->createSheet(), $titre,
+            $feuille = $classeur->createSheet();
+            self::tableau($feuille, $titre,
                 [$entete, 'Requêtes', 'Acceptées', 'Rejetées', 'Non traitées', "Taux d'acceptation (%)", 'Gain moyen (points)'],
                 $lignes, [6 => '0.0', 7 => '0.00']);
+            // barres horizontales empilées : acceptées / rejetées / non traitées pour chaque valeur
+            self::graphique($feuille, $titreGraphique, count($lignes), ['C' => '198754', 'D' => 'DC3545', 'E' => '6C757D'],
+                DataSeries::TYPE_BARCHART, DataSeries::GROUPING_STACKED, DataSeries::DIRECTION_BAR, 'I2',
+                (int) max(array_column($lignes, 1) ?: [0]));
         }
 
-        self::tableau($classeur->createSheet(), 'Par mois', ['Mois', 'Requêtes déposées'],
-            array_map(fn(array $m) => [fmt_mois($m['mois']), $m['total']], $stats->parMois()));
+        $mois = array_map(fn(array $m) => [fmt_mois($m['mois']), $m['total']], $stats->parMois());
+        $feuille = $classeur->createSheet();
+        self::tableau($feuille, 'Par mois', ['Mois', 'Requêtes déposées'], $mois);
+        self::graphique($feuille, 'Requêtes déposées par mois', count($mois), ['B' => '0D6EFD'],
+            DataSeries::TYPE_BARCHART, DataSeries::GROUPING_CLUSTERED, DataSeries::DIRECTION_COL, 'D2',
+            (int) max(array_column($mois, 1) ?: [0]));
 
         $retard = array_map(fn(array $r) => [
             $r['numero'], Date::PHPToExcel(new DateTime($r['date_depot'])), $r['matricule'], $r['nom'], $r['prenom'],
@@ -49,7 +71,9 @@ final class StatistiquesExporter
             $retard, [2 => 'dd/mm/yyyy']);
 
         $classeur->setActiveSheetIndex(0);
-        (new Xlsx($classeur))->save($cheminSortie);
+        $ecrivain = new Xlsx($classeur);
+        $ecrivain->setIncludeCharts(true);
+        $ecrivain->save($cheminSortie);
         $classeur->disconnectWorksheets();
     }
 
@@ -86,6 +110,79 @@ final class StatistiquesExporter
         $f->getStyle('A5:A' . count($lignes))->getFont()->setBold(true);
         $f->getColumnDimension('A')->setAutoSize(true);
         $f->getColumnDimension('B')->setAutoSize(true);
+
+        if ($r['total'] > 0) {
+            // camembert des statuts : lignes 6 à 9 (une par statut, dans l'ordre de Referentiel::STATUTS)
+            $n = count($r['par_statut']);
+            $serie = new DataSeries(
+                DataSeries::TYPE_PIECHART, null, [0],
+                [new DataSeriesValues(DataSeriesValues::DATASERIES_TYPE_STRING, self::ref('Résumé', '$A$5'), null, 1)],
+                [new DataSeriesValues(DataSeriesValues::DATASERIES_TYPE_STRING, self::ref('Résumé', '$A$6:$A$' . (5 + $n)), null, $n)],
+                [new DataSeriesValues(DataSeriesValues::DATASERIES_TYPE_NUMBER, self::ref('Résumé', '$B$6:$B$' . (5 + $n)), null, $n,
+                    [], null, array_values(self::COULEURS_STATUT))]
+            );
+            $graphique = new Chart('statuts', new Title('Répartition par statut'), new Legend(Legend::POSITION_RIGHT, null, false),
+                new PlotArea(null, [$serie]));
+            $graphique->setTopLeftPosition('D2');
+            $graphique->setBottomRightPosition('K18');
+            $f->addChart($graphique);
+        }
+    }
+
+    /**
+     * Ajoute un graphique dont les catégories sont en colonne A (lignes 2 à $nb + 1) et les séries
+     * dans les colonnes données (en-tête de colonne = nom de la série).
+     *
+     * @param array<string, string> $series lettre de colonne => couleur RVB
+     */
+    private static function graphique(
+        Worksheet $f, string $titre, int $nb, array $series,
+        string $type, string $groupement, string $direction, string $coin, int $maxValeur
+    ): void {
+        if ($nb === 0) {
+            return;
+        }
+        $feuille = $f->getTitle();
+        $fin = $nb + 1;
+        $noms = $valeurs = [];
+        foreach ($series as $col => $couleur) {
+            $noms[] = new DataSeriesValues(DataSeriesValues::DATASERIES_TYPE_STRING, self::ref($feuille, '$' . $col . '$1'), null, 1);
+            $valeurs[] = new DataSeriesValues(DataSeriesValues::DATASERIES_TYPE_NUMBER, self::ref($feuille, '$' . $col . '$2:$' . $col . '$' . $fin),
+                null, $nb, [], null, $couleur);
+        }
+        $categories = [new DataSeriesValues(DataSeriesValues::DATASERIES_TYPE_STRING, self::ref($feuille, '$A$2:$A$' . $fin), null, $nb)];
+        $serie = new DataSeries($type, $groupement, range(0, count($series) - 1), $noms, $categories, $valeurs);
+        $serie->setPlotDirection($direction);
+        $legende = count($series) > 1 ? new Legend(Legend::POSITION_BOTTOM, null, false) : null;
+        // axe des nombres : on compte des requêtes, donc des entiers (pas de 0,2 / 0,4…)
+        $axeValeurs = new Axis();
+        $axeValeurs->setAxisNumberProperties('0');
+        $axeValeurs->setAxisOptionsProperties(
+            Properties::AXIS_LABELS_NEXT_TO, null,
+            $direction === DataSeries::DIRECTION_BAR ? Properties::HORIZONTAL_CROSSES_MAXIMUM : null,
+            null, null, null, null, null, $maxValeur <= 10 ? 1 : null // pas de minimum : PhpSpreadsheet écrit <c:min> avant <c:orientation>, ce qu'Excel refuse
+        );
+        $axeCategories = null;
+        if ($direction === DataSeries::DIRECTION_BAR) {
+            // barres horizontales : Excel dessine la 1re ligne en bas ; on inverse l'axe des catégories pour garder
+            // l'ordre du tableau (la valeur la plus fréquente en haut) ; l'axe des nombres reste en bas (crosses = max).
+            $axeCategories = new Axis();
+            $axeCategories->setAxisOptionsProperties(Properties::AXIS_LABELS_NEXT_TO, null, null, Properties::ORIENTATION_REVERSED);
+        }
+        $graphique = new Chart('graphique', new Title($titre), $legende, new PlotArea(null, [$serie]),
+            true, DataSeries::DEFAULT_EMPTY_AS, null, null, $axeCategories, $axeValeurs);
+        // hauteur proportionnelle au nombre de barres (barres horizontales), au moins 16 lignes
+        $hauteur = $direction === DataSeries::DIRECTION_BAR ? max(16, (int) ceil($nb * 1.6) + 6) : 16;
+        [$col, $ligne] = Coordinate::coordinateFromString($coin);
+        $graphique->setTopLeftPosition($coin);
+        $graphique->setBottomRightPosition(Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 9) . ((int) $ligne + $hauteur));
+        $f->addChart($graphique);
+    }
+
+    /** Référence de plage avec le nom de feuille entre apostrophes (apostrophes internes doublées). */
+    private static function ref(string $feuille, string $plage): string
+    {
+        return "'" . str_replace("'", "''", $feuille) . "'!" . $plage;
     }
 
     /**

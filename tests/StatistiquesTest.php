@@ -161,3 +161,70 @@ function test_fmt_gain(): void
     assert_eq('-1,00', fmt_gain(-1.0));
     assert_eq('—', fmt_gain(null));
 }
+
+/** @return array<string, list<string>> nom de feuille => titres des graphiques */
+function stats_graphiques(string $fichier): array
+{
+    $lecteur = \PhpOffice\PhpSpreadsheet\IOFactory::createReader('Xlsx');
+    $lecteur->setIncludeCharts(true);
+    $c = $lecteur->load($fichier);
+    $res = [];
+    foreach ($c->getAllSheets() as $f) {
+        foreach ($f->getChartCollection() as $g) {
+            $res[$f->getTitle()][] = $g->getTitle()?->getCaptionText();
+        }
+    }
+    $c->disconnectWorksheets();
+    return $res;
+}
+
+function test_stats_export_graphiques(): void
+{
+    stats_jeu();
+    $f = sys_get_temp_dir() . '/stats_graph_' . bin2hex(random_bytes(4)) . '.xlsx';
+    StatistiquesExporter::versXlsx(stats(), [], $f);
+    assert_eq([
+        'Résumé' => ['Répartition par statut'],
+        'Par matière' => ['Requêtes par matière'],
+        'Par motif' => ['Requêtes par motif'],
+        'Par filière' => ['Requêtes par filière'],
+        'Par niveau' => ['Requêtes par niveau'],
+        "Par type d'évaluation" => ["Requêtes par type d'évaluation"],
+        'Par mois' => ['Requêtes déposées par mois'],
+    ], stats_graphiques($f));
+    unlink($f);
+}
+
+function test_stats_export_sans_donnees_sans_graphique(): void
+{
+    repo_vide();
+    $f = sys_get_temp_dir() . '/stats_graph_vide_' . bin2hex(random_bytes(4)) . '.xlsx';
+    StatistiquesExporter::versXlsx(stats(), [], $f);
+    assert_eq([], stats_graphiques($f), 'aucun graphique vide');
+    unlink($f);
+}
+
+/** Excel « répare » (et refuse en silence) un graphique dont <c:scaling> ne commence pas par logBase/orientation. */
+function test_stats_export_graphiques_xml_valide_pour_excel(): void
+{
+    stats_jeu();
+    $f = sys_get_temp_dir() . '/stats_xml_' . bin2hex(random_bytes(4)) . '.xlsx';
+    StatistiquesExporter::versXlsx(stats(), [], $f);
+    $zip = new ZipArchive();
+    $zip->open($f);
+    $nb = 0;
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $nom = $zip->getNameIndex($i);
+        if (!str_starts_with($nom, 'xl/charts/chart')) {
+            continue;
+        }
+        $nb++;
+        preg_match_all('#<c:scaling>(<c:[a-zA-Z]+)#', $zip->getFromIndex($i), $m);
+        foreach ($m[1] as $premier) {
+            assert_true(in_array($premier, ['<c:logBase', '<c:orientation'], true), "$nom : <c:scaling> commence par $premier");
+        }
+    }
+    $zip->close();
+    unlink($f);
+    assert_eq(7, $nb, 'sept graphiques');
+}
