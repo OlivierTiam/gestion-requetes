@@ -1,4 +1,11 @@
-# Refuse l'accès web aux dossiers et fichiers internes (Apache 2.4)
-RewriteEngine On
-RewriteRule ^(src|config|database|storage|tests|vendor|docs|templates|\.superpowers|\.git)(/|$) - [F,L]
-RewriteRule ^(composer\.json|composer\.lock)$ - [F,L]
+# Refuse l'accès web aux dossiers et fichiers internes (Apache 2.4).
+# Fonctionne avec ou sans mod_rewrite (Laragon, WAMP, XAMPP).
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(src|config|database|storage|tests|vendor|docs|templates|outils|livrable|\.superpowers|\.git)(/|$) - [F,L]
+    RewriteRule ^(composer\.json|composer\.lock)$ - [F,L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    RedirectMatch 403 /(src|config|database|storage|tests|vendor|docs|templates|outils|livrable|\.superpowers|\.git)(/.*)?$
+    RedirectMatch 403 /composer\.(json|lock)$
+</IfModule>

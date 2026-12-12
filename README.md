@@ -12,22 +12,71 @@ Application web locale pour suivre les requêtes (réclamations) de notes dépos
 
 ## Prérequis
 
-- Laragon (Apache + MySQL).
-- PHP 8.3 (64 bits), avec l'extension **zip** activée. Dans Laragon : `Menu > PHP > Extensions > zip` (cocher « zip »), puis redémarrer Laragon.
-- MySQL (fourni par Laragon).
+- Un serveur local Apache + PHP + MySQL : **Laragon**, **WampServer** ou **XAMPP** (procédures ci-dessous).
+- **PHP 8.2 ou plus récent, en 64 bits**, avec l'extension **zip** activée (indispensable pour lire et écrire les fichiers Excel).
+- MySQL ou MariaDB (fournis avec ces trois logiciels).
 
-## Installation
+Quel que soit le logiciel, la base de données est créée par la page `install.php` : il n'y a **aucun script SQL à importer à la main**.
+
+## Installation avec Laragon
 
 1. Dézippez `gestion-requetes.zip` et copiez le dossier `gestion-requetes` dans `laragon/www`.
 2. Les bibliothèques (dossier `vendor/`) sont incluses dans le zip construit par `outils/creer-livrable.ps1`. Si vous partez du dépôt git (qui ne contient pas `vendor/`), ouvrez un terminal dans le dossier et lancez `composer install`.
 3. Ouvrez `config/config.php` et vérifiez :
    - `DB_PORT` : **3306** par défaut, ce qui convient à un Laragon standard. Si votre MySQL écoute sur un autre port (par exemple 3307), ne modifiez pas `config.php` : créez le fichier `config/config.local.php` (ignoré par git) contenant `<?php define('DB_PORT', 3307);` ; il peut redéfinir toute constante de `config.php` ;
    - `APP_TIMEZONE` : votre fuseau horaire (par défaut `Europe/Paris`).
-4. Démarrez Laragon (« Démarrer tout »).
-5. Ouvrez `http://localhost/gestion-requetes/install.php` (ou `http://gestion-requetes.test/install.php`).
-6. Remplissez le formulaire pour créer votre compte : la base et les tables sont créées automatiquement, avec quelques requêtes d'exemple. La page d'installation se verrouille ensuite.
+4. Activez l'extension zip : `Menu > PHP > Extensions > zip` (cocher « zip »).
+5. Démarrez Laragon (« Démarrer tout »).
+6. Ouvrez `http://localhost/gestion-requetes/install.php` (ou `http://gestion-requetes.test/install.php`).
+7. Remplissez le formulaire pour créer votre compte : la base et les tables sont créées automatiquement. La page d'installation se verrouille ensuite.
 
 Connectez-vous ensuite sur `http://localhost/gestion-requetes/`.
+
+## Installation avec WampServer
+
+1. Installez **WampServer 64 bits** (version 3.3 ou plus récente) depuis le site officiel, avec les « Visual C++ Redistributable » qu'il demande. Lancez-le : l'icône W en bas à droite de l'écran doit devenir **verte**.
+2. Dézippez `gestion-requetes.zip` et copiez le dossier `gestion-requetes` dans `C:\wamp64\www\`.
+3. Choisissez une version de PHP suffisante : clic gauche sur l'icône W > `PHP` > `Version` > choisissez **8.2 ou plus** (8.3 conseillé).
+4. Vérifiez l'extension zip : clic gauche sur l'icône W > `PHP` > `Extensions PHP` > **zip** (ou **php_zip**) doit être cochée (cliquez dessus sinon ; WampServer redémarre tout seul).
+5. Vérifiez la base de données. WampServer installe **MySQL et MariaDB** : celui qui est réglé « par défaut » écoute sur le port **3306** (l'autre sur 3307). Avec le port 3306 de `config/config.php`, l'application utilise donc celui par défaut, avec l'utilisateur `root` sans mot de passe : rien à changer.
+   - Pour utiliser l'autre (port 3307), ou si `root` a un mot de passe, créez `config/config.local.php` :
+     ```php
+     <?php
+     define('DB_PORT', 3307);
+     define('DB_PASS', 'votre_mot_de_passe');
+     ```
+6. Ouvrez `http://localhost/gestion-requetes/install.php` et créez votre compte.
+
+Connectez-vous ensuite sur `http://localhost/gestion-requetes/`.
+
+## Installation avec XAMPP
+
+1. Installez **XAMPP pour Windows avec PHP 8.2 ou plus récent** (le numéro de version de XAMPP est celui de PHP : 8.2.x convient, 8.0 ou 8.1 ne conviennent pas) dans `C:\xampp`.
+2. Dézippez `gestion-requetes.zip` et copiez le dossier `gestion-requetes` dans `C:\xampp\htdocs\`.
+3. Vérifiez l'extension zip : dans le **XAMPP Control Panel**, ligne Apache, bouton `Config` > `PHP (php.ini)`. Cherchez la ligne `extension=zip` : si elle commence par un point-virgule (`;extension=zip`), supprimez le `;`, puis enregistrez.
+4. Dans le XAMPP Control Panel, cliquez sur **Start** pour **Apache** et pour **MySQL** (XAMPP fournit MariaDB, sur le port 3306, utilisateur `root` sans mot de passe : rien à changer dans `config/config.php`). Si vous avez modifié `php.ini`, arrêtez puis redémarrez Apache.
+   - Si MySQL ne démarre pas parce que le port 3306 est déjà pris (un autre MySQL installé sur le PC), changez le port dans `Config` > `my.ini` (lignes `port=3306`, par exemple en 3307) et indiquez-le dans `config/config.local.php` : `<?php define('DB_PORT', 3307);`
+5. Ouvrez `http://localhost/gestion-requetes/install.php` et créez votre compte.
+
+Connectez-vous ensuite sur `http://localhost/gestion-requetes/`.
+
+## Données d'exemple : démonstration ou vrai usage ?
+
+Le formulaire d'installation propose la case **« Charger des données d'exemple »** (cochée par défaut) qui ajoute 15 requêtes fictives.
+
+- Pour une **démonstration**, laissez-la cochée.
+- Pour un **vrai usage**, **décochez-la** : sinon vos vraies requêtes seront mélangées à des étudiants fictifs.
+
+## En cas de problème à l'installation
+
+| Message ou symptôme | Cause probable | Solution |
+|---|---|---|
+| « Composer detected issues in your platform… PHP version >= 8.2.0 » | PHP trop ancien | Choisir PHP 8.2 ou plus (WampServer : menu PHP > Version ; XAMPP : installer une version 8.2 ou plus) |
+| « …require a 64-bit build of PHP » | PHP 32 bits | Installer la version 64 bits du logiciel |
+| Avertissement sur l'extension zip | Extension zip désactivée | Voir l'étape « extension zip » de votre logiciel, puis redémarrer Apache |
+| « Impossible de se connecter à la base de données… » | MySQL arrêté, mauvais port ou mot de passe `root` | Démarrer MySQL ; régler `DB_PORT` / `DB_PASS` dans `config/config.local.php` |
+| Page blanche ou « Not Found » | Dossier mal placé | Le dossier doit s'appeler `gestion-requetes` et se trouver directement dans `www` (Laragon, WampServer) ou `htdocs` (XAMPP) |
+| L'installation s'est arrêtée au milieu | Erreur passagère | Corriger la cause puis rouvrir `install.php` : on peut la relancer sans risque |
 
 ## Utilisation
 

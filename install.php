@@ -62,7 +62,7 @@ if (!$installe && $_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } catch (PDOException $ex) {
             $erreurs[] = "Échec de l'installation (base de données) : " . $ex->getMessage()
-                . ' — Vérifiez que MySQL est démarré et que DB_PORT dans config/config.php correspond au port de votre MySQL (3306 sur un Laragon standard).';
+                . ' — Vérifiez que MySQL est démarré et que DB_PORT (et DB_PASS si root a un mot de passe) correspondent à votre MySQL : 3306 sur un Laragon, WampServer ou XAMPP standard ; sinon, réglez-les dans config/config.local.php.';
         }
     }
 }

@@ -10,7 +10,7 @@ if (current_user() !== null) {
 
 $erreur = '';
 $login = '';
-$erreurBase = "Impossible de se connecter à la base de données. Vérifiez que MySQL est démarré et le port dans config/config.php.";
+$erreurBase = "Impossible de se connecter à la base de données. Vérifiez que MySQL est démarré, et le port (DB_PORT) ou le mot de passe (DB_PASS) dans config/config.local.php.";
 try {
     db();
 } catch (PDOException) {

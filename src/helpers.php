@@ -82,6 +82,9 @@ function verifier_extension_zip(): ?string
         return null;
     }
     return "L'extension PHP « zip » n'est pas activée : les fichiers Excel (.xlsx) ne peuvent pas être lus ni créés. "
-        . 'Dans Laragon : Menu > PHP > Extensions > zip (cocher « zip »), puis redémarrez Laragon. '
+        . 'Laragon : Menu > PHP > Extensions > zip. '
+        . 'WampServer : icône W > PHP > Extensions PHP > zip. '
+        . 'XAMPP : Config Apache > PHP (php.ini), retirer le « ; » devant « extension=zip ». '
+        . 'Puis redémarrez Apache. '
         . 'En attendant, vous pouvez utiliser le format CSV.';
 }
