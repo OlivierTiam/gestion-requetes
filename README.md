@@ -86,6 +86,11 @@ Le formulaire d'installation propose la case **« Charger des données d'exemple
 - **Export** : boutons « Exporter Excel » / « Exporter CSV » de la liste. L'export respecte les filtres affichés.
 - **Import** : menu « Importer », choisissez le fichier (5 Mo maximum), puis contrôlez l'**aperçu** : nombre de lignes à créer, à mettre à jour, doublons ignorés, erreurs ; colonnes reconnues, ignorées ou manquantes ; détail ligne par ligne. Rien n'est enregistré tant que vous n'avez pas cliqué sur « Confirmer l'import ». « Annuler » abandonne l'import. Les lignes en erreur ne sont jamais enregistrées.
 - **Cycle export → décisions dans Excel → réimport** : exportez la liste, remplissez dans Excel les colonnes Statut, Note finale, Décision (sans toucher à la colonne Numéro), puis réimportez le fichier. Les lignes qui portent un Numéro existant **mettent à jour** les requêtes correspondantes ; aucun doublon n'est créé. Les cellules laissées vides ne modifient pas la requête.
+- **Statistiques** : menu « Statistiques », filtrable par année académique, semestre, filière et niveau.
+  - Indicateurs : nombre de requêtes, **taux d'acceptation** (acceptées ÷ requêtes décidées), **gain moyen** de points sur les requêtes acceptées, nombre d'étudiants qui **passent la moyenne** grâce à leur requête, **délai moyen** entre dépôt et décision, requêtes **en retard**.
+  - Répartitions par statut, motif, matière (les plus réclamées en premier), filière, niveau, type d'évaluation, et évolution mois par mois.
+  - Liste des requêtes non traitées depuis plus de 15 jours (seuil réglable avec `DELAI_ALERTE_JOURS` dans `config/config.local.php`).
+  - Bouton « Exporter Excel » : un classeur avec une feuille par tableau. Bouton « Imprimer » : version papier sans menus, avec la date et les filtres.
 - **Mot de passe** : bouton « Mot de passe » en haut à droite. Saisissez le mot de passe actuel puis deux fois le nouveau (8 caractères minimum, différent de l'actuel).
 
 Des fichiers d'essai sont dans le dossier `exemples/` (un .xlsx valide, et un CSV « Excel français » avec 2 lignes volontairement en erreur). Le menu Importer propose aussi un modèle à télécharger.

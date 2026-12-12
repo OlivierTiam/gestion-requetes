@@ -33,7 +33,7 @@ final class StatistiquesExporter
                 $l['valeur'], $l['total'], $l['acceptees'], $l['rejetees'], $l['ouvertes'], $l['taux'], $l['gain_moyen'],
             ], $stats->parDimension($colonne));
             self::tableau($classeur->createSheet(), $titre,
-                [$entete, 'Requêtes', 'Acceptées', 'Rejetées', 'En cours', "Taux d'acceptation (%)", 'Gain moyen (points)'],
+                [$entete, 'Requêtes', 'Acceptées', 'Rejetées', 'Non traitées', "Taux d'acceptation (%)", 'Gain moyen (points)'],
                 $lignes, [6 => '0.0', 7 => '0.00']);
         }
 
@@ -70,7 +70,7 @@ final class StatistiquesExporter
         array_push($lignes,
             ["Taux d'acceptation (%)", $r['taux_acceptation']],
             ['Gain moyen (points)', $r['gain_moyen']],
-            ['Passés à 10 grâce à la requête', $r['passes_moyenne']],
+            ['Passent la moyenne (de moins de 10 à 10 ou plus)', $r['passes_moyenne']],
             ['Délai moyen de traitement (jours)', $r['delai_moyen']],
             ['En retard (plus de ' . $stats->seuilRetard() . ' jours)', $r['en_retard']],
         );
@@ -108,9 +108,9 @@ final class StatistiquesExporter
             }
         }
         $nbLignes = count($lignes) + 1;
-        foreach ($formats as $col => $format) {
+        foreach ($lignes === [] ? [] : $formats as $col => $format) {
             $lettre = Coordinate::stringFromColumnIndex($col);
-            $f->getStyle("{$lettre}2:{$lettre}" . max($nbLignes, 2))->getNumberFormat()->setFormatCode($format);
+            $f->getStyle("{$lettre}2:{$lettre}{$nbLignes}")->getNumberFormat()->setFormatCode($format);
         }
         $derniere = Coordinate::stringFromColumnIndex(count($entetes));
         $style = $f->getStyle("A1:{$derniere}1");

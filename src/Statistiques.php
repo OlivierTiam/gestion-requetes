@@ -76,7 +76,7 @@ final class Statistiques
             'taux_acceptation' => $decidees > 0 ? round($acceptees * 100 / $decidees, 1) : null,
             'gain_moyen' => $notes['gain'] === null ? null : round((float) $notes['gain'], 2),
             'passes_moyenne' => (int) $notes['passes'],
-            'delai_moyen' => $delai === null ? null : round((float) $delai, 2),
+            'delai_moyen' => $delai === null ? null : round((float) $delai, 1),
             'en_retard' => (int) $enRetard,
         ];
     }
@@ -136,11 +136,7 @@ final class Statistiques
              ORDER BY date_depot, id',
             ['aujourdhui' => $this->aujourdhui, 'aujourdhui2' => $this->aujourdhui, 'seuil' => $this->seuilRetard]
         );
-        foreach ($rows as &$r) {
-            $r['id'] = (int) $r['id'];
-            $r['jours'] = (int) $r['jours'];
-        }
-        return $rows;
+        return array_map(fn(array $r) => ['id' => (int) $r['id'], 'jours' => (int) $r['jours']] + $r, $rows);
     }
 
     private function lignes(string $sql, array $extra = []): array

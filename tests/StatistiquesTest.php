@@ -37,7 +37,7 @@ function test_stats_resume(): void
     assert_eq(50.0, $r['taux_acceptation'], '2 acceptées sur 4 décidées');
     assert_eq(2.0, $r['gain_moyen'], '(3 + 1) / 2');
     assert_eq(1, $r['passes_moyenne'], '8 → 11 franchit 10, 12 → 13 non');
-    assert_eq(6.25, $r['delai_moyen'], '(10 + 4 + 10 + 1) / 4');
+    assert_eq(6.3, $r['delai_moyen'], '(10 + 4 + 10 + 1) / 4 = 6,25 arrondi à 0,1');
     assert_eq(1, $r['en_retard'], 'seule A4 dépasse 15 jours');
 }
 
@@ -110,10 +110,54 @@ function test_stats_export_xlsx(): void
     assert_true(in_array(['Requêtes', 4], $resume, true), 'total filtré');
     assert_true(in_array(["Taux d'acceptation (%)", 66.7], $resume, true), 'taux');
     $matiere = $c->getSheetByName('Par matière')->toArray(null, true, false);
-    assert_eq(['Matière', 'Requêtes', 'Acceptées', 'Rejetées', 'En cours', "Taux d'acceptation (%)", 'Gain moyen (points)'], $matiere[0]);
+    assert_eq(['Matière', 'Requêtes', 'Acceptées', 'Rejetées', 'Non traitées', "Taux d'acceptation (%)", 'Gain moyen (points)'], $matiere[0]);
     assert_eq(['Algorithmique', 4, 2, 1, 1, 66.7, 2.0], $matiere[1]);
     $retard = $c->getSheetByName('En retard')->toArray(null, true, false);
     assert_eq('A4', $retard[1][2]);
     $c->disconnectWorksheets();
     unlink($f);
+}
+
+function test_stats_cas_limites(): void
+{
+    $repo = repo_vide();
+    $c = fn(array $s) => $repo->create(requete_exemple($s));
+    // seuil 15 jours au 2026-03-01 : 2026-02-14 = 15 j (pas en retard), 2026-02-13 = 16 j (en retard)
+    $c(['matricule' => 'L15', 'date_depot' => '2026-02-14', 'statut' => 'En attente']);
+    $c(['matricule' => 'L16', 'date_depot' => '2026-02-13', 'statut' => 'En cours']);
+    // acceptées : note finale absente (exclue du gain), 10 → 12 (déjà la moyenne), 9 → 10 (passe), 14 → 12 (gain négatif)
+    $c(['matricule' => 'N1', 'statut' => 'Acceptée', 'note_initiale' => '9', 'note_finale' => '', 'date_traitement' => '']);
+    $c(['matricule' => 'N2', 'statut' => 'Acceptée', 'note_initiale' => '10', 'note_finale' => '12', 'date_depot' => '2026-01-01', 'date_traitement' => '2026-01-03']);
+    $c(['matricule' => 'N3', 'statut' => 'Acceptée', 'note_initiale' => '9', 'note_finale' => '10', 'date_depot' => '2026-01-01', 'date_traitement' => '2026-01-05']);
+    $c(['matricule' => 'N4', 'statut' => 'Acceptée', 'note_initiale' => '14', 'note_finale' => '12', 'date_depot' => '2026-01-01', 'date_traitement' => '2026-01-01']);
+    // N1 : la règle « Acceptée remplit date_traitement » s'applique ; on la vide pour tester l'exclusion du délai
+    db()->exec("UPDATE requetes SET date_traitement = NULL WHERE matricule = 'N1'");
+
+    $r = stats()->resume();
+    assert_eq(1, $r['en_retard'], '15 jours pile ne compte pas, 16 oui');
+    assert_eq(['L16'], array_column(stats()->enRetard(), 'matricule'));
+    assert_eq(round((2 + 1 - 2) / 3, 2), $r['gain_moyen'], 'note finale absente exclue, gain négatif compté');
+    assert_eq(1, $r['passes_moyenne'], '9 → 10 compte, 10 → 12 non');
+    assert_eq(2.0, $r['delai_moyen'], '(2 + 4 + 0) / 3, N1 sans date exclue');
+}
+
+function test_stats_export_vide(): void
+{
+    repo_vide();
+    $f = sys_get_temp_dir() . '/stats_vide_' . bin2hex(random_bytes(4)) . '.xlsx';
+    StatistiquesExporter::versXlsx(stats(), [], $f);
+    $c = \PhpOffice\PhpSpreadsheet\IOFactory::load($f);
+    assert_eq(8, $c->getSheetCount());
+    assert_eq([['Matière', 'Requêtes', 'Acceptées', 'Rejetées', 'Non traitées', "Taux d'acceptation (%)", 'Gain moyen (points)']],
+        $c->getSheetByName('Par matière')->toArray(null, true, false));
+    $c->disconnectWorksheets();
+    unlink($f);
+}
+
+function test_fmt_gain(): void
+{
+    assert_eq('+2,50', fmt_gain(2.5));
+    assert_eq('0,00', fmt_gain(0.0));
+    assert_eq('-1,00', fmt_gain(-1.0));
+    assert_eq('—', fmt_gain(null));
 }

@@ -121,3 +121,12 @@ function libelles_filtres_statistiques(array $filtres): array
     }
     return $libelles;
 }
+
+/** Gain de points : « +2,50 », « 0,00 », « -1,00 » ; « — » si absent. */
+function fmt_gain(?float $gain): string
+{
+    if ($gain === null) {
+        return '—';
+    }
+    return ($gain > 0 ? '+' : '') . number_format($gain, 2, ',', ' ');
+}

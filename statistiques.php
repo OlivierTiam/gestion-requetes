@@ -40,7 +40,7 @@ $tableau = function (string $titreColonne, array $lignes) use ($pct): void {
                     <th class="text-end">Requêtes</th>
                     <th class="text-end">Acceptées</th>
                     <th class="text-end">Rejetées</th>
-                    <th class="text-end">En cours</th>
+                    <th class="text-end" title="En attente ou en cours">Non traitées</th>
                     <th class="text-end">Taux d'acceptation</th>
                     <th class="text-end">Gain moyen</th>
                 </tr>
@@ -59,7 +59,7 @@ $tableau = function (string $titreColonne, array $lignes) use ($pct): void {
                         <td class="text-end"><?= $l['rejetees'] ?></td>
                         <td class="text-end"><?= $l['ouvertes'] ?></td>
                         <td class="text-end"><?= $l['taux'] === null ? '—' : fmt_nombre($l['taux']) . ' %' ?></td>
-                        <td class="text-end"><?= $l['gain_moyen'] === null ? '—' : '+' . fmt_nombre($l['gain_moyen'], 2) ?></td>
+                        <td class="text-end"><?= fmt_gain($l['gain_moyen']) ?></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
@@ -112,10 +112,10 @@ require __DIR__ . '/templates/header.php';
     $cartes = [
         ['Requêtes', (string) $resume['total'], 'dark', ''],
         ["Taux d'acceptation", $resume['taux_acceptation'] === null ? '—' : fmt_nombre($resume['taux_acceptation']) . ' %', 'success', 'parmi les requêtes décidées'],
-        ['Gain moyen', $resume['gain_moyen'] === null ? '—' : '+' . fmt_nombre($resume['gain_moyen'], 2), 'info', 'points par requête acceptée'],
-        ['Passés à 10', (string) $resume['passes_moyenne'], 'primary', 'moyenne atteinte grâce à la requête'],
+        ['Gain moyen', fmt_gain($resume['gain_moyen']), 'info', 'points par requête acceptée'],
+        ['Passent la moyenne', (string) $resume['passes_moyenne'], 'primary', 'étudiants passés de moins de 10 à 10 ou plus'],
         ['Délai moyen', $resume['delai_moyen'] === null ? '—' : fmt_nombre($resume['delai_moyen']) . ' j', 'secondary', 'entre dépôt et décision'],
-        ['En retard', (string) $resume['en_retard'], $resume['en_retard'] > 0 ? 'danger' : 'secondary', 'non traitées depuis plus de ' . DELAI_ALERTE_JOURS . ' jours'],
+        ['En retard', (string) $resume['en_retard'], $resume['en_retard'] > 0 ? 'danger' : 'secondary', 'non traitées depuis plus de ' . $stats->seuilRetard() . ' jours'],
     ];
     foreach ($cartes as [$label, $valeur, $couleur, $aide]): ?>
         <div class="col-6 col-md-4 col-xl-2">
@@ -159,7 +159,7 @@ require __DIR__ . '/templates/header.php';
                     <div class="mb-2">
                         <div class="d-flex justify-content-between small">
                             <span><?= e($m['valeur']) ?></span>
-                            <span><strong><?= $m['total'] ?></strong> · acceptées : <?= $m['taux'] === null ? '—' : fmt_nombre($m['taux']) . ' %' ?></span>
+                            <span><strong><?= $m['total'] ?></strong> requête<?= $m['total'] > 1 ? 's' : '' ?> · taux d'acceptation : <?= $m['taux'] === null ? '—' : fmt_nombre($m['taux']) . ' %' ?></span>
                         </div>
                         <div class="progress stats-barre" role="presentation">
                             <div class="progress-bar bg-warning" style="width: <?= $pct($m['total'], $resume['total']) ?>%"></div>
@@ -204,7 +204,9 @@ require __DIR__ . '/templates/header.php';
             <?php foreach ($parMois as $m): ?>
                 <div class="stats-mois-col">
                     <div class="small fw-semibold"><?= $m['total'] ?></div>
-                    <div class="stats-mois-barre bg-primary" style="height: <?= $pct($m['total'], $maxMois) ?>%"></div>
+                    <div class="stats-mois-zone">
+                        <div class="stats-mois-barre bg-primary" style="height: <?= $pct($m['total'], $maxMois) ?>%"></div>
+                    </div>
                     <div class="small text-muted text-nowrap"><?= e(fmt_mois($m['mois'])) ?></div>
                 </div>
             <?php endforeach; ?>
@@ -214,7 +216,7 @@ require __DIR__ . '/templates/header.php';
 
 <div class="card shadow-sm">
     <div class="card-header bg-white fw-semibold">
-        Requêtes non traitées depuis plus de <?= DELAI_ALERTE_JOURS ?> jours
+        Requêtes non traitées depuis plus de <?= $stats->seuilRetard() ?> jours
         <span class="badge text-bg-<?= $enRetard ? 'danger' : 'secondary' ?> ms-1"><?= count($enRetard) ?></span>
     </div>
     <?php if (!$enRetard): ?>
