@@ -41,6 +41,7 @@ $editionId = $pageActive === 'requete_form.php' && isset($_GET['id']);
                 <form method="post" action="logout.php" class="d-flex align-items-center gap-2 mb-0">
                     <?= csrf_field() ?>
                     <span class="navbar-text small"><?= e(current_user()['nom']) ?></span>
+                    <a class="btn btn-sm <?= $pageActive === 'mot_de_passe.php' ? 'btn-light' : 'btn-outline-light' ?>" href="mot_de_passe.php"<?= $pageActive === 'mot_de_passe.php' ? ' aria-current="page"' : '' ?>>Mot de passe</a>
                     <button class="btn btn-outline-light btn-sm" type="submit">Déconnexion</button>
                 </form>
             <?php endif; ?>

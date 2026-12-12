@@ -44,3 +44,44 @@ function test_est_installe_avec_compte(): void
     unlink($verrou);
     db()->exec('TRUNCATE TABLE utilisateurs');
 }
+
+function auth_creer_compte(string $mdp): int
+{
+    db()->exec('TRUNCATE TABLE utilisateurs');
+    db()->prepare('INSERT INTO utilisateurs (login, mot_de_passe, nom) VALUES (?, ?, ?)')
+        ->execute(['prof', password_hash($mdp, PASSWORD_DEFAULT), 'Professeur']);
+    return (int) db()->lastInsertId();
+}
+
+function auth_hash(int $id): string
+{
+    $st = db()->prepare('SELECT mot_de_passe FROM utilisateurs WHERE id = ?');
+    $st->execute([$id]);
+    return (string) $st->fetchColumn();
+}
+
+function test_changer_mot_de_passe_ok(): void
+{
+    $id = auth_creer_compte('ancienMDP1');
+    assert_eq([], changer_mot_de_passe(db(), $id, 'ancienMDP1', 'nouveauMDP2', 'nouveauMDP2'));
+    assert_true(password_verify('nouveauMDP2', auth_hash($id)), 'nouveau mot de passe enregistré');
+    assert_true(!password_verify('ancienMDP1', auth_hash($id)), 'ancien mot de passe refusé');
+}
+
+function test_changer_mot_de_passe_actuel_faux(): void
+{
+    $id = auth_creer_compte('ancienMDP1');
+    assert_eq(['Le mot de passe actuel est incorrect.'], changer_mot_de_passe(db(), $id, 'mauvais', 'nouveauMDP2', 'nouveauMDP2'));
+    assert_true(password_verify('ancienMDP1', auth_hash($id)), 'rien changé');
+}
+
+function test_changer_mot_de_passe_regles(): void
+{
+    $id = auth_creer_compte('ancienMDP1');
+    assert_eq(['Le nouveau mot de passe doit contenir au moins 8 caractères.'], changer_mot_de_passe(db(), $id, 'ancienMDP1', 'court', 'court'));
+    assert_eq(['Les deux nouveaux mots de passe ne sont pas identiques.'], changer_mot_de_passe(db(), $id, 'ancienMDP1', 'nouveauMDP2', 'nouveauMDP3'));
+    assert_eq(["Le nouveau mot de passe doit être différent de l'actuel."], changer_mot_de_passe(db(), $id, 'ancienMDP1', 'ancienMDP1', 'ancienMDP1'));
+    // 8 caractères accentués = 8 caractères, pas 16 octets
+    assert_eq([], changer_mot_de_passe(db(), $id, 'ancienMDP1', 'éééééééé', 'éééééééé'));
+    assert_true(password_verify('éééééééé', auth_hash($id)), 'accentué accepté');
+}

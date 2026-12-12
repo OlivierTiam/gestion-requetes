@@ -79,3 +79,28 @@ function csrf_check(): void
         exit('Requête refusée : jeton de sécurité invalide. Rechargez la page et réessayez.');
     }
 }
+
+/**
+ * Change le mot de passe du compte $userId. Renvoie la liste des erreurs (vide si le changement est fait).
+ */
+function changer_mot_de_passe(PDO $pdo, int $userId, string $actuel, string $nouveau, string $confirmation): array
+{
+    $st = $pdo->prepare('SELECT mot_de_passe FROM utilisateurs WHERE id = ?');
+    $st->execute([$userId]);
+    $hash = $st->fetchColumn();
+    if ($hash === false || !password_verify($actuel, (string) $hash)) {
+        return ['Le mot de passe actuel est incorrect.'];
+    }
+    if (mb_strlen($nouveau) < 8) {
+        return ['Le nouveau mot de passe doit contenir au moins 8 caractères.'];
+    }
+    if ($nouveau !== $confirmation) {
+        return ['Les deux nouveaux mots de passe ne sont pas identiques.'];
+    }
+    if ($nouveau === $actuel) {
+        return ["Le nouveau mot de passe doit être différent de l'actuel."];
+    }
+    $pdo->prepare('UPDATE utilisateurs SET mot_de_passe = ? WHERE id = ?')
+        ->execute([password_hash($nouveau, PASSWORD_DEFAULT), $userId]);
+    return [];
+}
