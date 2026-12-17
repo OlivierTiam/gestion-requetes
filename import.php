@@ -150,6 +150,15 @@ if ($analyse === null):
             <input type="file" class="form-control mb-3" id="fichier" name="fichier" accept=".xlsx,.xls,.csv,.txt" required>
             <div><button type="submit" class="btn btn-primary">Analyser le fichier</button></div>
         </form>
+        <div class="card card-body shadow-sm mt-3">
+            <h2 class="h6">Réponses du formulaire Google</h2>
+            <p class="small mb-2">
+                Ouvrez la feuille de réponses du formulaire, puis <em>Fichier &gt; Télécharger &gt; Microsoft Excel (.xlsx)</em>,
+                et importez ce fichier ci-dessus. La colonne « Horodateur » devient la date de dépôt ; les requêtes déjà
+                importées (même matricule, matière, semestre, année et type d'évaluation) sont ignorées.
+            </p>
+            <div><a class="btn btn-sm btn-outline-primary" href="formulaire_google.php">Créer le formulaire Google</a></div>
+        </div>
     </div>
     <div class="col-lg-5">
         <div class="card card-body shadow-sm">

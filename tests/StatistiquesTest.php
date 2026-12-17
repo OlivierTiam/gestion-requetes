@@ -87,10 +87,12 @@ function test_stats_filtres(): void
     assert_eq(6, stats(['filiere' => '', 'q' => 'ignoré'])->resume()['total'], 'filtres vides ou inconnus ignorés');
 }
 
-function test_stats_par_mois_et_retard(): void
+function test_stats_evolution_mensuelle_et_retard(): void
 {
     stats_jeu();
-    assert_eq([['mois' => '2026-01', 'total' => 2], ['mois' => '2026-02', 'total' => 4]], stats()->parMois());
+    $e = stats()->evolution('mois');
+    assert_eq('mois', $e['par']);
+    assert_eq([['2026-01', 2], ['2026-02', 4]], array_map(fn($c) => [$c['cle'], $c['total']], $e['colonnes']));
     $retard = stats()->enRetard();
     assert_eq(1, count($retard));
     assert_eq('A4', $retard[0]['matricule']);
@@ -103,7 +105,7 @@ function test_stats_export_xlsx(): void
     $f = sys_get_temp_dir() . '/stats_' . bin2hex(random_bytes(4)) . '.xlsx';
     StatistiquesExporter::versXlsx(stats(['filiere' => 'Informatique']), ['Filière : Informatique'], $f);
     $c = \PhpOffice\PhpSpreadsheet\IOFactory::load($f);
-    assert_eq(['Résumé', 'Par matière', 'Par motif', 'Par filière', 'Par niveau', "Par type d'évaluation", 'Par mois', 'En retard'],
+    assert_eq(['Résumé', 'Par matière', 'Par motif', 'Par filière', 'Par niveau', "Par type d'évaluation", 'Évolution', 'En retard'],
         $c->getSheetNames());
     $resume = $c->getSheetByName('Résumé')->toArray(null, true, false);
     assert_true(in_array(['Filtres', 'Filière : Informatique'], $resume, true), 'filtres rappelés');
@@ -182,7 +184,7 @@ function test_stats_export_graphiques(): void
 {
     stats_jeu();
     $f = sys_get_temp_dir() . '/stats_graph_' . bin2hex(random_bytes(4)) . '.xlsx';
-    StatistiquesExporter::versXlsx(stats(), [], $f);
+    StatistiquesExporter::versXlsx(stats(), [], $f, 'mois');
     assert_eq([
         'Résumé' => ['Répartition par statut'],
         'Par matière' => ['Requêtes par matière'],
@@ -190,7 +192,7 @@ function test_stats_export_graphiques(): void
         'Par filière' => ['Requêtes par filière'],
         'Par niveau' => ['Requêtes par niveau'],
         "Par type d'évaluation" => ["Requêtes par type d'évaluation"],
-        'Par mois' => ['Requêtes déposées par mois'],
+        'Évolution' => ['Requêtes déposées par mois'],
     ], stats_graphiques($f));
     unlink($f);
 }
@@ -227,4 +229,62 @@ function test_stats_export_graphiques_xml_valide_pour_excel(): void
     $zip->close();
     unlink($f);
     assert_eq(7, $nb, 'sept graphiques');
+}
+
+function test_stats_periode_filtre_tout(): void
+{
+    stats_jeu();
+    $s = stats(['du' => '2026-02-01', 'au' => '2026-02-28']);
+    $r = $s->resume();
+    assert_eq(4, $r['total'], 'dépôts de février seulement');
+    assert_eq(['En attente' => 1, 'En cours' => 1, 'Acceptée' => 0, 'Rejetée' => 2], $r['par_statut']);
+    assert_eq('Février 2026', $s->periode()->libelle());
+    assert_eq(['Algorithmique' => 2, 'Thermodynamique' => 2], array_column($s->parDimension('matiere'), 'total', 'valeur'));
+    assert_eq(['A4'], array_column($s->enRetard(), 'matricule'));
+    assert_eq(1, stats(['du' => '2026-01-12', 'au' => '2026-01-12'])->resume()['total'], 'bornes incluses');
+    assert_eq(2, stats(['au' => '2026-01-31'])->resume()['total'], 'borne de fin seule');
+    assert_eq(6, stats(['du' => 'pas une date', 'au' => '2026-02-30'])->resume()['total'], 'dates invalides ignorées');
+}
+
+function test_stats_evolution_par_jour_et_semaine_avec_zeros(): void
+{
+    stats_jeu();
+    $jours = stats(['du' => '2026-02-19', 'au' => '2026-02-25'])->evolution('auto');
+    assert_eq('jour', $jours['par'], '7 jours : par jour');
+    assert_eq([0, 1, 0, 0, 0, 0, 1], array_column($jours['colonnes'], 'total'), 'jours sans dépôt à 0');
+    assert_eq('20/02', $jours['colonnes'][1]['court']);
+
+    // A1 sam. 10/01, A2 lun. 12/01, A3 dim. 01/02 (semaine du 26/01), A4 jeu. 05/02, B2 ven. 20/02, B1 mer. 25/02
+    $semaines = stats(['du' => '2026-01-01', 'au' => '2026-02-28'])->evolution('semaine');
+    assert_eq('2025-12-29', $semaines['colonnes'][0]['cle'], 'première colonne : lundi de la semaine du 01/01');
+    assert_eq([0, 1, 1, 0, 1, 1, 0, 1, 1], array_column($semaines['colonnes'], 'total'));
+    assert_eq('Semaine du 26/01/2026', $semaines['colonnes'][4]['libelle']);
+}
+
+function test_stats_evolution_sans_periode_et_vide(): void
+{
+    stats_jeu();
+    $e = stats()->evolution('auto');
+    assert_eq('semaine', $e['par'], 'du 10/01 au 25/02 : 47 jours, par semaine');
+    assert_eq(6, array_sum(array_column($e['colonnes'], 'total')));
+    repo_vide();
+    assert_eq([], stats()->evolution('auto')['colonnes']);
+}
+
+function test_stats_export_periode_par_jour(): void
+{
+    stats_jeu();
+    $f = sys_get_temp_dir() . '/stats_periode_' . bin2hex(random_bytes(4)) . '.xlsx';
+    StatistiquesExporter::versXlsx(stats(['du' => '2026-02-19', 'au' => '2026-02-25']), [], $f, 'jour');
+    $c = \PhpOffice\PhpSpreadsheet\IOFactory::load($f);
+    $resume = $c->getSheetByName('Résumé')->toArray(null, true, false);
+    assert_true(in_array(['Période (date de dépôt)', 'Du 19/02/2026 au 25/02/2026'], $resume, true), 'période rappelée');
+    assert_true(in_array(['Requêtes', 2], $resume, true));
+    $evolution = $c->getSheetByName('Évolution')->toArray(null, true, false);
+    assert_eq(['Jour', 'Requêtes déposées'], $evolution[0]);
+    assert_eq(['20/02/2026', 1], $evolution[2]);
+    assert_eq(8, count($evolution));
+    $c->disconnectWorksheets();
+    assert_eq(['Requêtes déposées par jour'], stats_graphiques($f)['Évolution']);
+    unlink($f);
 }

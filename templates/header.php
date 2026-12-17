@@ -6,6 +6,8 @@ $liens = [
     'requetes.php' => ['Requêtes', ['requetes.php', 'requete.php']],
     'requete_form.php' => ['Nouvelle requête', ['requete_form.php']],
     'import.php' => ['Importer', ['import.php']],
+    'formulaire_google.php' => ['Formulaire Google', ['formulaire_google.php']],
+    'archives.php' => ['Archives', ['archives.php']],
     'statistiques.php' => ['Statistiques', ['statistiques.php']],
 ];
 $editionId = $pageActive === 'requete_form.php' && isset($_GET['id']);

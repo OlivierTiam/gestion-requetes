@@ -43,6 +43,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $erreurs = $normalise['erreurs'];
 }
 
+$archivee = $requete['archivee_le'] !== null;
+$archivagePrevu = RequeteRepository::dateArchivagePrevue($requete, (int) DELAI_ARCHIVAGE_JOURS);
 $titre = 'Requête ' . $requete['numero'];
 require __DIR__ . '/templates/header.php';
 
@@ -53,7 +55,7 @@ $ligne = function (string $label, string $valeur): void {
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h3 mb-0"><?= e($requete['numero']) ?> <?= statut_badge($requete['statut']) ?></h1>
     <div class="d-flex gap-2">
-        <a class="btn btn-outline-secondary" href="requetes.php">Retour à la liste</a>
+        <a class="btn btn-outline-secondary" href="<?= $archivee ? 'archives.php' : 'requetes.php' ?>"><?= $archivee ? 'Retour aux archives' : 'Retour à la liste' ?></a>
         <a class="btn btn-outline-primary" href="requete_form.php?id=<?= $id ?>">Modifier</a>
         <form method="post" action="requete_delete.php" class="d-inline" onsubmit="return confirm('Supprimer définitivement cette requête ?');">
             <?= csrf_field() ?>
@@ -62,6 +64,19 @@ $ligne = function (string $label, string $valeur): void {
         </form>
     </div>
 </div>
+
+<?php if ($archivee): ?>
+    <div class="alert alert-secondary d-flex flex-wrap justify-content-between align-items-center gap-2" role="status">
+        <span>Requête <strong>archivée</strong> le <?= e(fmt_date($requete['archivee_le'])) ?> : elle n'apparaît plus dans la liste des requêtes mais reste comptée dans les statistiques.</span>
+        <form method="post" action="requete_restaurer.php" class="mb-0">
+            <?= csrf_field() ?>
+            <input type="hidden" name="id" value="<?= $id ?>">
+            <button type="submit" class="btn btn-sm btn-outline-dark">Restaurer</button>
+        </form>
+    </div>
+<?php elseif ($archivagePrevu !== null): ?>
+    <p class="text-muted small">Cette requête sera archivée automatiquement le <?= e(fmt_date($archivagePrevu)) ?>.</p>
+<?php endif; ?>
 
 <div class="row g-4">
     <div class="col-lg-7">

@@ -5,6 +5,7 @@ require_login();
 $repo = new RequeteRepository(db());
 $compteurs = $repo->countByStatut();
 $total = array_sum($compteurs);
+$nbArchives = $repo->countArchives();
 $recentes = $repo->search([], 1, 5)['rows'];
 
 $titre = 'Tableau de bord';
@@ -32,13 +33,23 @@ require __DIR__ . '/templates/header.php';
             </a>
         </div>
     <?php endforeach; ?>
-    <div class="col-12 col-lg">
+    <div class="col-6 col-lg">
         <div class="card stat-card shadow-sm h-100 border-dark">
             <div class="card-body">
-                <div class="text-muted small">Total</div>
+                <div class="text-muted small">Total en cours de suivi</div>
                 <div class="display-6"><?= $total ?></div>
             </div>
         </div>
+    </div>
+    <div class="col-6 col-lg">
+        <a class="text-decoration-none" href="archives.php">
+            <div class="card stat-card shadow-sm h-100 border-light-subtle">
+                <div class="card-body">
+                    <div class="text-muted small">Archivées</div>
+                    <div class="display-6 text-body-secondary"><?= $nbArchives ?></div>
+                </div>
+            </div>
+        </a>
     </div>
 </div>
 

@@ -17,7 +17,9 @@ function est_installe(?string $verrou = null, ?callable $connexion = null): bool
     try {
         $compte = (int) $connexion()->query('SELECT COUNT(*) FROM utilisateurs')->fetchColumn() > 0;
     } catch (PDOException $ex) {
-        $absent = in_array((int) $ex->getCode(), [1049, 1146], true) || str_contains($ex->getMessage(), 'Unknown database');
+        // code MySQL : errorInfo[1] pour une requête (getCode() y donne l'état SQL « 42S02 »), getCode() à la connexion
+        $code = (int) ($ex->errorInfo[1] ?? $ex->getCode());
+        $absent = in_array($code, [1049, 1146], true) || str_contains($ex->getMessage(), 'Unknown database');
         if ($verrouPresent && $absent) {
             @unlink($verrou);
             return false;
@@ -41,6 +43,24 @@ function require_login(): void
 {
     if (current_user() === null) {
         redirect('login.php');
+    }
+    preparer_page();
+}
+
+/**
+ * Avant chaque page de l'enseignant connecté : mise à jour de la structure de la base (une fois par session),
+ * puis archivage automatique des requêtes traitées depuis plus de DELAI_ARCHIVAGE_JOURS jours.
+ */
+function preparer_page(): void
+{
+    if (($_SESSION['schema_a_jour'] ?? false) !== true) {
+        mettre_a_jour_schema(db());
+        $_SESSION['schema_a_jour'] = true;
+    }
+    $n = (new RequeteRepository(db()))->archiverAutomatiquement((int) DELAI_ARCHIVAGE_JOURS);
+    if ($n > 0) {
+        flash('info', ($n > 1 ? "$n requêtes acceptées ou rejetées ont été archivées" : '1 requête acceptée ou rejetée a été archivée')
+            . ' automatiquement (traitées depuis ' . DELAI_ARCHIVAGE_JOURS . ' jours ou plus). Retrouvez-les dans le menu Archives.');
     }
 }
 

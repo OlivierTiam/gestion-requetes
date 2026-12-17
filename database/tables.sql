@@ -18,10 +18,13 @@ CREATE TABLE IF NOT EXISTS requetes (
     statut ENUM('En attente','En cours','Acceptée','Rejetée') NOT NULL DEFAULT 'En attente',
     decision TEXT NULL,
     date_traitement DATE NULL,
+    archivee_le DATE NULL,
+    restauree_le DATE NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_statut (statut),
-    INDEX idx_matricule (matricule)
+    INDEX idx_matricule (matricule),
+    INDEX idx_archivee (archivee_le)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS utilisateurs (

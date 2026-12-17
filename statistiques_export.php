@@ -15,7 +15,8 @@ if (($erreurZip = verifier_extension_zip()) !== null) {
 $filtres = filtres_statistiques_depuis_get();
 $tmp = tempnam(sys_get_temp_dir(), 'sta');
 try {
-    StatistiquesExporter::versXlsx(new Statistiques(db(), $filtres, DELAI_ALERTE_JOURS), libelles_filtres_statistiques($filtres), $tmp);
+    StatistiquesExporter::versXlsx(new Statistiques(db(), $filtres, DELAI_ALERTE_JOURS), libelles_filtres_statistiques($filtres), $tmp,
+        granularite_depuis_get());
 } catch (Throwable $ex) {
     @unlink($tmp);
     throw $ex;

@@ -3,8 +3,10 @@ require_once __DIR__ . '/src/bootstrap.php';
 require_login();
 
 $filtres = filtres_statistiques_depuis_get();
+$par = granularite_depuis_get();
 $repo = new RequeteRepository(db());
 $stats = new Statistiques(db(), $filtres, DELAI_ALERTE_JOURS);
+$periode = $stats->periode();
 
 $resume = $stats->resume();
 $parMatiere = $stats->parDimension('matiere');
@@ -12,7 +14,7 @@ $parMotif = $stats->parDimension('motif');
 $parFiliere = $stats->parDimension('filiere');
 $parNiveau = $stats->parDimension('niveau');
 $parType = $stats->parDimension('type_evaluation');
-$parMois = $stats->parMois();
+$evolution = $stats->evolution($par);
 $enRetard = $stats->enRetard();
 
 $selects = [
@@ -22,8 +24,16 @@ $selects = [
     'niveau' => ['Niveau', Referentiel::NIVEAUX],
 ];
 $filtresActifs = array_filter($filtres, fn($v) => $v !== '');
-$exportQuery = http_build_query($filtresActifs);
+$exportQuery = http_build_query($filtresActifs + ($par !== 'auto' ? ['par' => $par] : []));
 $libellesFiltres = libelles_filtres_statistiques($filtres);
+/** Lien vers ces statistiques avec une autre période (les autres filtres et la granularité sont conservés). */
+$lienPeriode = function (Periode $p) use ($filtres, $par): string {
+    $params = array_filter($p->parametres() + $filtres, fn($v) => $v !== '') + ($par !== 'auto' ? ['par' => $par] : []);
+    return 'statistiques.php' . ($params ? '?' . http_build_query($params) : '');
+};
+$precedente = $periode->decaler(-1);
+$suivante = $periode->decaler(1);
+$nomsGranularite = ['jour' => 'par jour', 'semaine' => 'par semaine', 'mois' => 'par mois'];
 
 $couleurs = ['En attente' => 'secondary', 'En cours' => 'primary', 'Acceptée' => 'success', 'Rejetée' => 'danger'];
 $pct = fn(int $n, int $sur): float => $sur > 0 ? round($n * 100 / $sur, 1) : 0.0;
@@ -80,10 +90,44 @@ require __DIR__ . '/templates/header.php';
 </div>
 
 <p class="print-only text-muted">
-    Édité le <?= e(date('d/m/Y')) ?> — <?= $libellesFiltres ? e(implode(' · ', $libellesFiltres)) : 'Toutes les requêtes' ?>
+    Édité le <?= e(date('d/m/Y')) ?> — Période : <?= e($periode->libelle()) ?> — <?= $libellesFiltres ? e(implode(' · ', $libellesFiltres)) : 'Toutes les requêtes' ?>
 </p>
 
 <form method="get" action="statistiques.php" class="card card-body shadow-sm mb-4 no-print">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <span class="small text-muted me-1">Période :</span>
+        <?php foreach (Periode::raccourcis(date('Y-m-d')) as $label => $raccourci): ?>
+            <?php $actif = $raccourci->parametres() === $periode->parametres(); ?>
+            <a class="btn btn-sm <?= $actif ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= e($lienPeriode($raccourci)) ?>"<?= $actif ? ' aria-current="true"' : '' ?>><?= e($label) ?></a>
+        <?php endforeach; ?>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <?php if ($precedente !== null): ?>
+            <a class="btn btn-sm btn-outline-secondary" href="<?= e($lienPeriode($precedente)) ?>" title="<?= e($precedente->libelle()) ?>">‹ Précédent</a>
+        <?php endif; ?>
+        <strong class="mx-1"><?= e($periode->libelle()) ?></strong>
+        <?php if ($suivante !== null): ?>
+            <a class="btn btn-sm btn-outline-secondary" href="<?= e($lienPeriode($suivante)) ?>" title="<?= e($suivante->libelle()) ?>">Suivant ›</a>
+        <?php endif; ?>
+    </div>
+    <div class="row g-2 align-items-end mb-2">
+        <div class="col-6 col-md-3">
+            <label for="du" class="form-label small mb-1">Déposées du</label>
+            <input type="date" class="form-control" id="du" name="du" value="<?= e($periode->du ?? '') ?>">
+        </div>
+        <div class="col-6 col-md-3">
+            <label for="au" class="form-label small mb-1">au</label>
+            <input type="date" class="form-control" id="au" name="au" value="<?= e($periode->au ?? '') ?>">
+        </div>
+        <div class="col-6 col-md-3">
+            <label for="par" class="form-label small mb-1">Évolution</label>
+            <select class="form-select" id="par" name="par">
+                <?php foreach (Periode::GRANULARITES as $valeur => $label): ?>
+                    <option value="<?= e($valeur) ?>"<?= $par === $valeur ? ' selected' : '' ?>><?= e($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    </div>
     <div class="row g-2 align-items-end">
         <?php foreach ($selects as $cle => [$label, $options]): ?>
             <div class="col-6 col-md-3">
@@ -104,7 +148,7 @@ require __DIR__ . '/templates/header.php';
 </form>
 
 <?php if ($resume['total'] === 0): ?>
-    <div class="alert alert-light border">Aucune requête ne correspond à ces filtres : pas de statistiques à afficher.</div>
+    <div class="alert alert-light border">Aucune requête déposée sur cette période ne correspond à ces filtres : pas de statistiques à afficher.</div>
 <?php else: ?>
 
 <div class="row g-3 mb-4">
@@ -133,7 +177,7 @@ require __DIR__ . '/templates/header.php';
 <div class="row g-3 mb-4">
     <div class="col-lg-6">
         <div class="card shadow-sm h-100">
-            <div class="card-header bg-white fw-semibold">Répartition par statut</div>
+            <div class="card-header bg-white fw-semibold">Répartition par statut <span class="text-muted fw-normal small">— archives comprises</span></div>
             <div class="card-body">
                 <div class="progress stats-empilee mb-3" role="img" aria-label="Répartition par statut">
                     <?php foreach ($resume['par_statut'] as $statut => $n): if ($n === 0) { continue; } ?>
@@ -197,17 +241,22 @@ require __DIR__ . '/templates/header.php';
 </div>
 
 <div class="card shadow-sm mb-4">
-    <div class="card-header bg-white fw-semibold">Évolution mensuelle des dépôts</div>
+    <div class="card-header bg-white fw-semibold">
+        Évolution des dépôts <span class="text-muted fw-normal small">— <?= e($nomsGranularite[$evolution['par']]) ?></span>
+    </div>
     <div class="card-body">
-        <?php $maxMois = max(array_column($parMois, 'total') ?: [1]); ?>
-        <div class="stats-mois">
-            <?php foreach ($parMois as $m): ?>
-                <div class="stats-mois-col">
-                    <div class="small fw-semibold"><?= $m['total'] ?></div>
+        <?php if ($evolution['ajustee']): ?>
+            <p class="small text-muted">Période trop longue pour un affichage <?= e($nomsGranularite[$par]) ?> : affichage <?= e($nomsGranularite[$evolution['par']]) ?>.</p>
+        <?php endif; ?>
+        <?php $maxEvolution = max(array_column($evolution['colonnes'], 'total') ?: [1]) ?: 1; ?>
+        <div class="stats-mois stats-evolution-<?= e($evolution['par']) ?>">
+            <?php foreach ($evolution['colonnes'] as $c): ?>
+                <div class="stats-mois-col" title="<?= e($c['libelle']) ?> : <?= $c['total'] ?>">
+                    <div class="small fw-semibold<?= $c['total'] === 0 ? ' text-body-tertiary' : '' ?>"><?= $c['total'] ?></div>
                     <div class="stats-mois-zone">
-                        <div class="stats-mois-barre bg-primary" style="height: <?= $pct($m['total'], $maxMois) ?>%"></div>
+                        <div class="stats-mois-barre bg-primary" style="height: <?= $pct($c['total'], $maxEvolution) ?>%"></div>
                     </div>
-                    <div class="small text-muted text-nowrap"><?= e(fmt_mois($m['mois'])) ?></div>
+                    <div class="small text-muted text-nowrap"><?= e($c['court']) ?></div>
                 </div>
             <?php endforeach; ?>
         </div>

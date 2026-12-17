@@ -35,8 +35,17 @@ final class StatistiquesExporter
         return 'statistiques_' . date('Y-m-d') . '.xlsx';
     }
 
-    /** @param list<string> $libellesFiltres ex. ['Filière : Informatique'] ; vide = toutes les requêtes */
-    public static function versXlsx(Statistiques $stats, array $libellesFiltres, string $cheminSortie): void
+    private const EVOLUTION = [
+        'jour' => ['Jour', 'Requêtes déposées par jour'],
+        'semaine' => ['Semaine', 'Requêtes déposées par semaine'],
+        'mois' => ['Mois', 'Requêtes déposées par mois'],
+    ];
+
+    /**
+     * @param list<string> $libellesFiltres ex. ['Filière : Informatique'] ; vide = toutes les requêtes
+     * @param string       $par             granularité de l'évolution : auto, jour, semaine ou mois
+     */
+    public static function versXlsx(Statistiques $stats, array $libellesFiltres, string $cheminSortie, string $par = 'auto'): void
     {
         $classeur = new Spreadsheet();
         self::resume($classeur->getActiveSheet(), $stats, $libellesFiltres);
@@ -55,12 +64,14 @@ final class StatistiquesExporter
                 (int) max(array_column($lignes, 1) ?: [0]));
         }
 
-        $mois = array_map(fn(array $m) => [fmt_mois($m['mois']), $m['total']], $stats->parMois());
+        $evolution = $stats->evolution($par);
+        [$entete, $titreGraphique] = self::EVOLUTION[$evolution['par']];
+        $lignes = array_map(fn(array $c) => [$c['libelle'], $c['total']], $evolution['colonnes']);
         $feuille = $classeur->createSheet();
-        self::tableau($feuille, 'Par mois', ['Mois', 'Requêtes déposées'], $mois);
-        self::graphique($feuille, 'Requêtes déposées par mois', count($mois), ['B' => '0D6EFD'],
+        self::tableau($feuille, 'Évolution', [$entete, 'Requêtes déposées'], $lignes);
+        self::graphique($feuille, $titreGraphique, count($lignes), ['B' => '0D6EFD'],
             DataSeries::TYPE_BARCHART, DataSeries::GROUPING_CLUSTERED, DataSeries::DIRECTION_COL, 'D2',
-            (int) max(array_column($mois, 1) ?: [0]));
+            (int) max(array_column($lignes, 1) ?: [0]));
 
         $retard = array_map(fn(array $r) => [
             $r['numero'], Date::PHPToExcel(new DateTime($r['date_depot'])), $r['matricule'], $r['nom'], $r['prenom'],
@@ -84,10 +95,12 @@ final class StatistiquesExporter
         $lignes = [
             ['Statistiques des requêtes', null],
             ['Édité le', date('d/m/Y')],
+            ['Période (date de dépôt)', $stats->periode()->libelle()],
             ['Filtres', $libellesFiltres ? implode(' · ', $libellesFiltres) : 'Toutes les requêtes'],
             [null, null],
             ['Requêtes', $r['total']],
         ];
+        $ligneTotal = count($lignes); // ligne « Requêtes » ; les statuts suivent
         foreach ($r['par_statut'] as $statut => $n) {
             $lignes[] = [$statut, $n];
         }
@@ -107,18 +120,19 @@ final class StatistiquesExporter
             }
         }
         $f->getStyle('A1')->getFont()->setBold(true)->setSize(14);
-        $f->getStyle('A5:A' . count($lignes))->getFont()->setBold(true);
+        $f->getStyle('A' . $ligneTotal . ':A' . count($lignes))->getFont()->setBold(true);
         $f->getColumnDimension('A')->setAutoSize(true);
         $f->getColumnDimension('B')->setAutoSize(true);
 
         if ($r['total'] > 0) {
-            // camembert des statuts : lignes 6 à 9 (une par statut, dans l'ordre de Referentiel::STATUTS)
+            // camembert des statuts : une ligne par statut sous « Requêtes », dans l'ordre de Referentiel::STATUTS
             $n = count($r['par_statut']);
+            $plage = fn(string $col) => '$' . $col . '$' . ($ligneTotal + 1) . ':$' . $col . '$' . ($ligneTotal + $n);
             $serie = new DataSeries(
                 DataSeries::TYPE_PIECHART, null, [0],
-                [new DataSeriesValues(DataSeriesValues::DATASERIES_TYPE_STRING, self::ref('Résumé', '$A$5'), null, 1)],
-                [new DataSeriesValues(DataSeriesValues::DATASERIES_TYPE_STRING, self::ref('Résumé', '$A$6:$A$' . (5 + $n)), null, $n)],
-                [new DataSeriesValues(DataSeriesValues::DATASERIES_TYPE_NUMBER, self::ref('Résumé', '$B$6:$B$' . (5 + $n)), null, $n,
+                [new DataSeriesValues(DataSeriesValues::DATASERIES_TYPE_STRING, self::ref('Résumé', '$A$' . $ligneTotal), null, 1)],
+                [new DataSeriesValues(DataSeriesValues::DATASERIES_TYPE_STRING, self::ref('Résumé', $plage('A')), null, $n)],
+                [new DataSeriesValues(DataSeriesValues::DATASERIES_TYPE_NUMBER, self::ref('Résumé', $plage('B')), null, $n,
                     [], null, array_values(self::COULEURS_STATUT))]
             );
             $graphique = new Chart('statuts', new Title('Répartition par statut'), new Legend(Legend::POSITION_RIGHT, null, false),

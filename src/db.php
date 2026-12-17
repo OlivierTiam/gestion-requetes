@@ -17,3 +17,20 @@ function db(): PDO
     }
     return $pdo;
 }
+
+/**
+ * Met à jour une base installée avec une version précédente (colonnes ajoutées depuis). Sans effet si elle est
+ * déjà à jour : peut être appelée à chaque session. Renvoie true si la structure a été modifiée.
+ */
+function mettre_a_jour_schema(PDO $pdo): bool
+{
+    $colonnes = $pdo->query('SHOW COLUMNS FROM requetes')->fetchAll(PDO::FETCH_COLUMN);
+    if (in_array('archivee_le', $colonnes, true)) {
+        return false;
+    }
+    $pdo->exec('ALTER TABLE requetes
+        ADD COLUMN archivee_le DATE NULL AFTER date_traitement,
+        ADD COLUMN restauree_le DATE NULL AFTER archivee_le,
+        ADD INDEX idx_archivee (archivee_le)');
+    return true;
+}

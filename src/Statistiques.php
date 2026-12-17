@@ -1,6 +1,7 @@
 <?php
 /**
- * Statistiques sur les requêtes, éventuellement filtrées (année, semestre, filière, niveau).
+ * Statistiques sur les requêtes (archivées comprises), éventuellement filtrées (année, semestre, filière, niveau)
+ * et limitées à une période de dépôt (clés du / au de $filtres, voir Periode).
  * Taux d'acceptation = acceptées / (acceptées + rejetées), en %, arrondi à 0,1 ; null si aucune requête décidée.
  */
 final class Statistiques
@@ -12,6 +13,7 @@ final class Statistiques
     private string $where;
     private array $params;
     private string $aujourdhui;
+    private Periode $periode;
 
     /**
      * @param int         $seuilRetard nombre de jours au-delà duquel une requête non traitée est « en retard »
@@ -33,7 +35,21 @@ final class Statistiques
                 $this->params[$col] = $v;
             }
         }
+        $this->periode = Periode::depuis($filtres['du'] ?? null, $filtres['au'] ?? null);
+        if ($this->periode->du !== null) {
+            $conds[] = 'date_depot >= :du';
+            $this->params['du'] = $this->periode->du;
+        }
+        if ($this->periode->au !== null) {
+            $conds[] = 'date_depot <= :au';
+            $this->params['au'] = $this->periode->au;
+        }
         $this->where = $conds === [] ? '1 = 1' : implode(' AND ', $conds);
+    }
+
+    public function periode(): Periode
+    {
+        return $this->periode;
     }
 
     public function seuilRetard(): int
@@ -115,14 +131,33 @@ final class Statistiques
         }, $rows);
     }
 
-    /** @return list<array{mois:string, total:int}> mois au format AAAA-MM, dans l'ordre chronologique */
-    public function parMois(): array
+    /**
+     * Nombre de requêtes déposées par jour, semaine ou mois, sur des colonnes continues (0 si aucun dépôt) :
+     * de la période choisie, ou du premier au dernier dépôt quand une borne manque.
+     *
+     * @param string $par auto, jour, semaine ou mois (voir Periode::granularite)
+     * @return array{par: string, ajustee: bool, colonnes: list<array{cle: string, libelle: string, court: string, total: int}>}
+     */
+    public function evolution(string $par = 'auto'): array
     {
-        $rows = $this->lignes(
-            "SELECT DATE_FORMAT(date_depot, '%Y-%m') AS mois, COUNT(*) AS total FROM requetes
-             WHERE {$this->where} GROUP BY mois ORDER BY mois"
-        );
-        return array_map(fn(array $r) => ['mois' => $r['mois'], 'total' => (int) $r['total']], $rows);
+        $bornes = $this->lignes("SELECT MIN(date_depot) AS debut, MAX(date_depot) AS fin FROM requetes WHERE {$this->where}")[0];
+        $debut = $this->periode->du ?? $bornes['debut'];
+        $fin = $this->periode->au ?? $bornes['fin'];
+        if ($debut === null || $fin === null) {
+            return ['par' => $par === 'auto' ? 'mois' : $par, 'ajustee' => false, 'colonnes' => []];
+        }
+        [$par, $ajustee] = Periode::granularite($par, $debut, $fin);
+        $cle = match ($par) {
+            'jour' => "DATE_FORMAT(date_depot, '%Y-%m-%d')",
+            'semaine' => "DATE_FORMAT(DATE_SUB(date_depot, INTERVAL WEEKDAY(date_depot) DAY), '%Y-%m-%d')",
+            default => "DATE_FORMAT(date_depot, '%Y-%m')",
+        };
+        $totaux = [];
+        foreach ($this->lignes("SELECT $cle AS cle, COUNT(*) AS total FROM requetes WHERE {$this->where} GROUP BY cle") as $r) {
+            $totaux[$r['cle']] = (int) $r['total'];
+        }
+        $colonnes = array_map(fn(array $c) => $c + ['total' => $totaux[$c['cle']] ?? 0], Periode::colonnes($par, $debut, $fin));
+        return ['par' => $par, 'ajustee' => $ajustee, 'colonnes' => $colonnes];
     }
 
     /** Requêtes non traitées déposées depuis plus de seuilRetard jours, les plus anciennes d'abord. */

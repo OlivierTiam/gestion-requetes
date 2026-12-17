@@ -12,9 +12,9 @@ class Exporter
     private const CHAMPS_DATE = ['date_depot', 'date_traitement'];
     private const CHAMPS_NOTE = ['note_initiale', 'note_finale'];
 
-    public static function nomFichier(string $ext): string
+    public static function nomFichier(string $ext, string $prefixe = 'requetes'): string
     {
-        return 'requetes_' . date('Y-m-d') . '.' . $ext;
+        return $prefixe . '_' . date('Y-m-d') . '.' . $ext;
     }
 
     /** @param list<array<string, mixed>> $rows */

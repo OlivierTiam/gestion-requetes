@@ -9,7 +9,7 @@ final class Referentiel
     /** Champs exportés, dans l'ordre d'export. */
     public const CHAMPS = [
         'numero' => ['label' => 'Numéro', 'obligatoire' => false, 'synonymes' => ['num', 'reference', 'n° requete', 'numero requete']],
-        'date_depot' => ['label' => 'Date de dépôt', 'obligatoire' => false, 'synonymes' => ['date', 'date depot', 'date de la requete', 'deposee le']],
+        'date_depot' => ['label' => 'Date de dépôt', 'obligatoire' => false, 'synonymes' => ['date', 'date depot', 'date de la requete', 'deposee le', 'horodateur', 'horodatage', 'timestamp', 'date et heure', 'marque temporelle']],
         'matricule' => ['label' => 'Matricule', 'obligatoire' => true, 'synonymes' => ['n° matricule', 'matricule etudiant', 'num matricule', 'code etudiant', 'no matricule']],
         'nom' => ['label' => 'Nom', 'obligatoire' => true, 'synonymes' => ['nom etudiant', 'nom de famille', 'nom de l etudiant', 'nom et prenom']],
         'prenom' => ['label' => 'Prénom', 'obligatoire' => false, 'synonymes' => ['prenoms', 'prenom etudiant']],

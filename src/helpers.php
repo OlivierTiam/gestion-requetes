@@ -103,10 +103,18 @@ function fmt_mois(string $mois): string
     return ($noms[$m - 1] ?? $mois) . ' ' . $a;
 }
 
-/** Filtres de la page Statistiques lus dans l'URL. */
+/** Filtres de la page Statistiques lus dans l'URL, période (du, au) comprise. */
 function filtres_statistiques_depuis_get(): array
 {
-    return array_intersect_key(filtres_depuis_get(), array_flip(Statistiques::FILTRES));
+    $periode = Periode::depuis($_GET['du'] ?? null, $_GET['au'] ?? null);
+    return array_intersect_key(filtres_depuis_get(), array_flip(Statistiques::FILTRES)) + $periode->parametres();
+}
+
+/** Granularité de l'évolution demandée dans l'URL (auto, jour, semaine ou mois). */
+function granularite_depuis_get(): string
+{
+    $par = $_GET['par'] ?? 'auto';
+    return is_string($par) && isset(Periode::GRANULARITES[$par]) ? $par : 'auto';
 }
 
 /** ['filiere' => 'Informatique'] → ['Filière : Informatique'] (filtres vides ignorés). */

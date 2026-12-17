@@ -9,6 +9,9 @@ Application web locale pour suivre les requêtes (réclamations) de notes dépos
 - Fiche de traitement : statut, note finale, décision, date de traitement.
 - Export de la liste (filtrée ou non) en Excel (.xlsx) ou CSV.
 - Import d'un fichier Excel ou CSV avec aperçu avant enregistrement.
+- Formulaire Google à partager aux étudiants pour qu'ils déposent leurs requêtes, puis import de leurs réponses.
+- Archivage automatique des requêtes traitées, avec une page Archives pour les retrouver.
+- Statistiques sur une période choisie, avec une évolution par jour, par semaine ou par mois.
 
 ## Prérequis
 
@@ -24,7 +27,8 @@ Quel que soit le logiciel, la base de données est créée par la page `install.
 2. Les bibliothèques (dossier `vendor/`) sont incluses dans le zip construit par `outils/creer-livrable.ps1`. Si vous partez du dépôt git (qui ne contient pas `vendor/`), ouvrez un terminal dans le dossier et lancez `composer install`.
 3. Ouvrez `config/config.php` et vérifiez :
    - `DB_PORT` : **3306** par défaut, ce qui convient à un Laragon standard. Si votre MySQL écoute sur un autre port (par exemple 3307), ne modifiez pas `config.php` : créez le fichier `config/config.local.php` (ignoré par git) contenant `<?php define('DB_PORT', 3307);` ; il peut redéfinir toute constante de `config.php` ;
-   - `APP_TIMEZONE` : votre fuseau horaire (par défaut `Europe/Paris`).
+   - `APP_TIMEZONE` : votre fuseau horaire (par défaut `Europe/Paris`) ;
+   - `DELAI_ARCHIVAGE_JOURS` : nombre de jours après la décision avant l'archivage automatique (par défaut 30 ; 0 = jamais).
 4. Activez l'extension zip : `Menu > PHP > Extensions > zip` (cocher « zip »).
 5. Démarrez Laragon (« Démarrer tout »).
 6. Ouvrez `http://localhost/gestion-requetes/install.php` (ou `http://gestion-requetes.test/install.php`).
@@ -67,6 +71,10 @@ Le formulaire d'installation propose la case **« Charger des données d'exemple
 - Pour une **démonstration**, laissez-la cochée.
 - Pour un **vrai usage**, **décochez-la** : sinon vos vraies requêtes seront mélangées à des étudiants fictifs.
 
+## Mettre à jour une installation existante
+
+Remplacez les fichiers du dossier `gestion-requetes` par ceux du nouveau zip, en gardant votre `config/config.local.php` s'il existe. Il n'y a rien à faire dans la base de données : les nouvelles colonnes (archivage) sont ajoutées automatiquement à la première connexion, sans toucher aux requêtes déjà enregistrées.
+
 ## En cas de problème à l'installation
 
 | Message ou symptôme | Cause probable | Solution |
@@ -86,11 +94,23 @@ Le formulaire d'installation propose la case **« Charger des données d'exemple
 - **Export** : boutons « Exporter Excel » / « Exporter CSV » de la liste. L'export respecte les filtres affichés.
 - **Import** : menu « Importer », choisissez le fichier (5 Mo maximum), puis contrôlez l'**aperçu** : nombre de lignes à créer, à mettre à jour, doublons ignorés, erreurs ; colonnes reconnues, ignorées ou manquantes ; détail ligne par ligne. Rien n'est enregistré tant que vous n'avez pas cliqué sur « Confirmer l'import ». « Annuler » abandonne l'import. Les lignes en erreur ne sont jamais enregistrées.
 - **Cycle export → décisions dans Excel → réimport** : exportez la liste, remplissez dans Excel les colonnes Statut, Note finale, Décision (sans toucher à la colonne Numéro), puis réimportez le fichier. Les lignes qui portent un Numéro existant **mettent à jour** les requêtes correspondantes ; aucun doublon n'est créé. Les cellules laissées vides ne modifient pas la requête.
-- **Statistiques** : menu « Statistiques », filtrable par année académique, semestre, filière et niveau.
+- **Formulaire Google** (menu « Formulaire Google ») : les étudiants déposent eux-mêmes leurs requêtes dans un formulaire Google, que l'application vous aide à créer.
+  1. Indiquez les années académiques, semestres, filières et matières proposés (une valeur par ligne ; filières et matières laissées vides = réponse libre), les niveaux et types d'évaluation, puis cliquez sur « Générer le script ».
+  2. Sur [script.google.com](https://script.google.com), avec votre compte Google : nouveau projet, collez le script (bouton « Copier le script »), enregistrez, cliquez sur « Exécuter » et autorisez l'accès (si Google affiche « Google n'a pas validé cette application » : « Paramètres avancés » puis « Accéder à … »). Le formulaire et sa feuille de réponses sont créés dans votre Google Drive ; le journal d'exécution affiche le lien à partager. Cette étape ne se fait qu'une fois (pas besoin d'Internet pour le reste de l'application).
+  3. Partagez le lien du formulaire dans les groupes des étudiants.
+  4. Pour récupérer les requêtes : dans la feuille de réponses, « Fichier > Télécharger > Microsoft Excel (.xlsx) », puis menu « Importer ». La colonne « Horodateur » devient la date de dépôt et les requêtes arrivent « En attente ». Vous pouvez réimporter la même feuille aussi souvent que vous voulez : les requêtes déjà importées sont reconnues comme doublons et ignorées.
+  - Ne changez pas les **titres** des questions dans Google Forms (ils servent à reconnaître les colonnes). Les choix des listes, eux, peuvent être modifiés directement dans Google Forms.
+- **Archives** : une requête **acceptée ou rejetée** est archivée automatiquement **30 jours après sa date de traitement** (réglable avec `DELAI_ARCHIVAGE_JOURS` dans `config/config.local.php`, 0 pour ne jamais archiver). Elle quitte alors la liste des requêtes et le tableau de bord, et se retrouve dans le menu « Archives » (recherche, filtres, exports Excel / CSV). La fiche d'une requête traitée indique la date à laquelle elle sera archivée.
+  - « Restaurer » (dans la liste des archives ou sur la fiche) la remet dans la liste courante ; elle sera de nouveau archivée 30 jours plus tard.
+  - Une requête archivée repassée « En attente » ou « En cours » revient automatiquement dans la liste.
+  - Les statistiques comptent toujours les requêtes archivées, et l'import les reconnaît comme doublons.
+- **Statistiques** : menu « Statistiques », filtrable par **période de dépôt**, année académique, semestre, filière et niveau.
+  - Période : boutons « Aujourd'hui », « Cette semaine », « Ce mois », « Cette année », « Tout », ou dates « Déposées du … au … ». Les boutons « ‹ Précédent » et « Suivant › » passent au jour, à la semaine, au mois ou à l'année d'avant / d'après (ou à la plage de même durée).
+  - Évolution des dépôts **par jour, par semaine ou par mois** (« Automatique » choisit selon la longueur de la période ; les jours, semaines ou mois sans dépôt sont affichés à 0).
   - Indicateurs : nombre de requêtes, **taux d'acceptation** (acceptées ÷ requêtes décidées), **gain moyen** de points sur les requêtes acceptées, nombre d'étudiants qui **passent la moyenne** grâce à leur requête, **délai moyen** entre dépôt et décision, requêtes **en retard**.
   - Répartitions par statut, motif, matière (les plus réclamées en premier), filière, niveau, type d'évaluation, et évolution mois par mois.
   - Liste des requêtes non traitées depuis plus de 15 jours (seuil réglable avec `DELAI_ALERTE_JOURS` dans `config/config.local.php`).
-  - Bouton « Exporter Excel » : un classeur avec une feuille par tableau, chacune avec son **graphique Excel** (camembert des statuts, barres empilées acceptées / rejetées / non traitées par matière, motif, filière, niveau et type d'évaluation, histogramme mensuel). Les graphiques sont de vrais graphiques Excel, modifiables. Bouton « Imprimer » : version papier sans menus, avec la date et les filtres.
+  - Bouton « Exporter Excel » : un classeur avec une feuille par tableau, chacune avec son **graphique Excel** (camembert des statuts, barres empilées acceptées / rejetées / non traitées par matière, motif, filière, niveau et type d'évaluation, histogramme de l'évolution par jour, semaine ou mois). Les graphiques sont de vrais graphiques Excel, modifiables. La période choisie est rappelée dans la feuille « Résumé ». Bouton « Imprimer » : version papier sans menus, avec la date, la période et les filtres.
 - **Mot de passe** : bouton « Mot de passe » en haut à droite. Saisissez le mot de passe actuel puis deux fois le nouveau (8 caractères minimum, différent de l'actuel).
 
 Des fichiers d'essai sont dans le dossier `exemples/` (un .xlsx valide, et un CSV « Excel français » avec 2 lignes volontairement en erreur). Le menu Importer propose aussi un modèle à télécharger.
@@ -155,7 +175,7 @@ assets/        Bootstrap et styles (embarqués, aucun CDN)
 storage/       aperçus d'import temporaires (supprimés après 24 h)
 exemples/      fichiers d'import d'essai
 tests/         tests automatiques
-*.php          pages : index, requetes, requete, requete_form, import, export, modele, install, login
+*.php          pages : index, requetes, archives, requete, requete_form, import, export, modele, formulaire_google, statistiques, install, login
 ```
 
 ## Construire le livrable

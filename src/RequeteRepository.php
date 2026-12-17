@@ -2,8 +2,10 @@
 class RequeteRepository
 {
     private const COLONNES_FILTRE = ['statut', 'filiere', 'niveau', 'semestre', 'annee_academique'];
-    private const COLONNES_DISTINCTES = ['filiere', 'annee_academique', 'semestre'];
+    private const COLONNES_DISTINCTES = ['filiere', 'annee_academique', 'semestre', 'matiere'];
     private const COLONNES_NULLABLES = ['prenom', 'description', 'note_initiale', 'note_finale', 'decision', 'date_traitement'];
+    /** Valeurs de $filtres['vue'] : requêtes courantes (défaut), archivées, ou toutes. */
+    public const VUES = ['courantes', 'archives', 'toutes'];
 
     public function __construct(private PDO $pdo)
     {
@@ -28,6 +30,9 @@ class RequeteRepository
         $data = $this->remplirDateTraitement($data, $this->find($id));
         if ($data === []) {
             return;
+        }
+        if (in_array($data['statut'] ?? null, ['En attente', 'En cours'], true)) {
+            $data['archivee_le'] = null; // une requête rouverte revient dans la liste courante
         }
         $set = implode(', ', array_map(fn($c) => "$c = :$c", array_keys($data)));
         $data['id'] = $id;
@@ -69,11 +74,20 @@ class RequeteRepository
         return $st->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
-    /** @return array{rows: array, total: int} */
+    /**
+     * @param array $filtres q, statut, filiere, niveau, semestre, annee_academique et vue (voir VUES)
+     * @return array{rows: array, total: int}
+     */
     public function search(array $filtres, int $page = 1, int $parPage = 20): array
     {
         $where = [];
         $params = [];
+        $vue = in_array($filtres['vue'] ?? '', self::VUES, true) ? $filtres['vue'] : 'courantes';
+        if ($vue === 'courantes') {
+            $where[] = 'archivee_le IS NULL';
+        } elseif ($vue === 'archives') {
+            $where[] = 'archivee_le IS NOT NULL';
+        }
         $q = trim((string) ($filtres['q'] ?? ''));
         if ($q !== '') {
             $parts = [];
@@ -96,7 +110,8 @@ class RequeteRepository
         $st->execute($params);
         $total = (int) $st->fetchColumn();
 
-        $sql = "SELECT * FROM requetes$cond ORDER BY date_depot DESC, id DESC";
+        $ordre = $vue === 'archives' ? 'archivee_le DESC, date_depot DESC, id DESC' : 'date_depot DESC, id DESC';
+        $sql = "SELECT * FROM requetes$cond ORDER BY $ordre";
         if ($parPage > 0) {
             $sql .= ' LIMIT ' . $parPage . ' OFFSET ' . (max(1, $page) - 1) * $parPage;
         }
@@ -105,17 +120,64 @@ class RequeteRepository
         return ['rows' => $st->fetchAll(PDO::FETCH_ASSOC), 'total' => $total];
     }
 
-    /** @return array<string,int> */
+    /** @return array<string,int> nombre de requêtes courantes (non archivées) par statut */
     public function countByStatut(): array
     {
         $counts = array_fill_keys(Referentiel::STATUTS, 0);
-        $rows = $this->pdo->query('SELECT statut, COUNT(*) AS n FROM requetes GROUP BY statut')->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $this->pdo->query('SELECT statut, COUNT(*) AS n FROM requetes WHERE archivee_le IS NULL GROUP BY statut')
+            ->fetchAll(PDO::FETCH_ASSOC);
         foreach ($rows as $r) {
             $counts[$r['statut']] = (int) $r['n'];
         }
         return $counts;
     }
 
+    public function countArchives(): int
+    {
+        return (int) $this->pdo->query('SELECT COUNT(*) FROM requetes WHERE archivee_le IS NOT NULL')->fetchColumn();
+    }
+
+    /**
+     * Archive les requêtes acceptées ou rejetées traitées (ou restaurées) depuis au moins $jours jours.
+     * $jours <= 0 : archivage désactivé. Renvoie le nombre de requêtes archivées.
+     */
+    public function archiverAutomatiquement(int $jours, ?string $aujourdhui = null): int
+    {
+        if ($jours <= 0) {
+            return 0;
+        }
+        $st = $this->pdo->prepare(
+            "UPDATE requetes SET archivee_le = :aujourdhui
+             WHERE archivee_le IS NULL AND statut IN ('Acceptée','Rejetée')
+               AND GREATEST(COALESCE(date_traitement, DATE(updated_at)), COALESCE(restauree_le, '1000-01-01'))
+                   <= DATE_SUB(:aujourdhui2, INTERVAL :jours DAY)"
+        );
+        $jour = $aujourdhui ?? date('Y-m-d');
+        $st->execute(['aujourdhui' => $jour, 'aujourdhui2' => $jour, 'jours' => $jours]);
+        return $st->rowCount();
+    }
+
+    /** Date (Y-m-d) à laquelle une requête courante sera archivée automatiquement ; null si elle ne le sera pas. */
+    public static function dateArchivagePrevue(array $requete, int $jours): ?string
+    {
+        if ($jours <= 0 || !empty($requete['archivee_le']) || !in_array($requete['statut'] ?? '', ['Acceptée', 'Rejetée'], true)) {
+            return null;
+        }
+        $depart = max((string) ($requete['date_traitement'] ?? ''), (string) ($requete['restauree_le'] ?? ''));
+        if ($depart === '') {
+            $depart = substr((string) ($requete['updated_at'] ?? date('Y-m-d')), 0, 10);
+        }
+        return (new DateTimeImmutable($depart))->modify("+$jours days")->format('Y-m-d');
+    }
+
+    /** Sort une requête des archives ; son prochain archivage automatique part de la date de restauration. */
+    public function restaurer(int $id, ?string $aujourdhui = null): void
+    {
+        $this->pdo->prepare('UPDATE requetes SET archivee_le = NULL, restauree_le = ? WHERE id = ?')
+            ->execute([$aujourdhui ?? date('Y-m-d'), $id]);
+    }
+
+    /** Cherche aussi dans les archives : une requête archivée ne doit pas être recréée par un import. */
     public function findDuplicate(array $data): ?array
     {
         $st = $this->pdo->prepare(

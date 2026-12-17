@@ -17,5 +17,8 @@ if ($requete === null) {
 } else {
     $repo->delete($id);
     flash('success', 'Requête ' . $requete['numero'] . ' supprimée.');
+    if ($requete['archivee_le'] !== null) {
+        redirect('archives.php');
+    }
 }
 redirect('requetes.php');

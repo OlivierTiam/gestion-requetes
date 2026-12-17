@@ -97,7 +97,7 @@ class ImportService
         if ($doublon !== null) {
             return ['action' => 'doublon', 'data' => $n['data'], 'erreurs' => [
                 'Doublon : une requête existe déjà pour ce matricule, cette matière, ce semestre, cette année'
-                . " et ce type d'évaluation ({$doublon['numero']}).",
+                . " et ce type d'évaluation ({$doublon['numero']}" . (empty($doublon['archivee_le']) ? '' : ', archivée') . ').',
             ]];
         }
         $cle = implode("\x1f", array_map(fn($c) => mb_strtolower((string)$n['data'][$c], 'UTF-8'),
